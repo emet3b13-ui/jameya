@@ -1,0 +1,1308 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0B5C4B">
+<title>دفتر الجمعية</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Kufi+Arabic:wght@500;700;800&family=Noto+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --green:#0B5C4B; --green-d:#073E33; --green-soft:#E4EFEA;
+  --cream:#F6F1E7; --card:#FFFFFF; --gold:#F2C14E; --gold-soft:#FBEFD2;
+  --orange:#B04A22; --orange-soft:#F7E4DA;
+  --ink:#12211D; --muted:#6B7A75; --line:#E9E0D0; --shadow:0 6px 24px rgba(7,62,51,.07);
+  --r:20px;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0}
+body{
+  background:var(--cream); color:var(--ink);
+  font-family:'Noto Sans Arabic',system-ui,-apple-system,'Segoe UI',Tahoma,sans-serif;
+  font-size:15px; line-height:1.6;
+}
+h1,h2,h3,h4,.kufi{font-family:'Noto Kufi Arabic','Noto Sans Arabic',system-ui,sans-serif;margin:0}
+a{color:inherit;text-decoration:none}
+button{font-family:inherit;font-size:inherit;cursor:pointer;border:0;background:none;color:inherit}
+input,select,textarea{font-family:inherit;font-size:16px;color:var(--ink)}
+.num{direction:ltr;unicode-bidi:isolate;font-variant-numeric:tabular-nums}
+.wrap{max-width:440px;margin:0 auto;padding:0 16px calc(104px + env(safe-area-inset-bottom, 0px));min-height:100vh}
+/* header */
+.top{display:flex;align-items:center;justify-content:space-between;padding:14px 0 10px;gap:10px}
+.brand{display:flex;align-items:center;gap:10px;min-width:0;flex:1}
+.logo{width:44px;height:44px;border-radius:50%;background:var(--green);color:#fff;display:grid;place-items:center;font-family:'Noto Kufi Arabic';font-weight:800;font-size:19px}
+.brand-name{font-family:'Noto Kufi Arabic';font-weight:700;font-size:19px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.3}
+.brand-sub{font-size:11px;color:var(--muted);margin-top:-3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.iconbtn{width:42px;height:42px;border-radius:50%;background:#fff;display:grid;place-items:center;box-shadow:var(--shadow);position:relative;border:1px solid var(--line)}
+.dot{position:absolute;top:9px;left:9px;width:8px;height:8px;border-radius:50%;background:var(--orange);border:2px solid #fff}
+.back{display:flex;align-items:center;gap:8px;padding:12px 0 6px;color:var(--ink)}
+.back .arrow{width:38px;height:38px;border-radius:50%;background:#fff;display:grid;place-items:center;box-shadow:var(--shadow);font-size:18px;border:1px solid var(--line)}
+/* cards */
+.card{background:var(--card);border-radius:var(--r);padding:16px;box-shadow:var(--shadow);margin-bottom:14px}
+.hero{background:var(--green);color:#fff;border-radius:26px;padding:20px;box-shadow:0 10px 30px rgba(11,92,75,.22);margin-bottom:14px;position:relative;overflow:hidden}
+.hero:before{content:"";position:absolute;width:220px;height:220px;border-radius:50%;background:rgba(255,255,255,.05);top:-90px;left:-60px}
+.hero .row1{display:flex;justify-content:space-between;align-items:flex-start;position:relative}
+.pill{font-size:11px;padding:5px 11px;border-radius:999px;background:rgba(255,255,255,.16);color:#fff;font-weight:600}
+.pill.gold{background:var(--gold);color:#3b2c05}
+.hero h2{font-size:19px;font-weight:700}
+.hero .total{font-family:'Noto Kufi Arabic';font-weight:800;font-size:40px;line-height:1.1;margin:8px 0 2px}
+.hero .sub{font-size:12.5px;opacity:.85}
+.stats{display:flex;background:rgba(255,255,255,.1);border-radius:16px;margin-top:16px;position:relative}
+.stat{flex:1;text-align:center;padding:10px 4px;border-inline-start:1px solid rgba(255,255,255,.16)}
+.stat:first-child{border:0}
+.stat b{display:block;font-family:'Noto Kufi Arabic';font-size:18px;font-weight:700}
+.stat span{font-size:11px;opacity:.8}
+.progress{height:8px;border-radius:999px;background:rgba(255,255,255,.2);margin-top:16px;direction:rtl;overflow:hidden;position:relative}
+.progress i{display:block;height:100%;background:var(--gold);border-radius:999px}
+.plabels{display:flex;justify-content:space-between;font-size:11.5px;opacity:.85;margin-top:8px}
+.row-between{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.section-title{display:flex;align-items:center;justify-content:space-between;margin:18px 2px 10px}
+.section-title h3{font-size:16px;font-weight:700}
+.section-title a{font-size:12.5px;color:var(--green);font-weight:600}
+.muted{color:var(--muted)}
+.small{font-size:12.5px}
+.tiny{font-size:11px}
+/* buttons */
+.btn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;background:var(--green);color:#fff;border-radius:16px;padding:14px;font-weight:700;font-size:15px}
+.btn:active{transform:scale(.995)}
+.btn.ghost{background:#fff;color:var(--green);border:1.5px solid var(--green)}
+.btn.gold{background:var(--gold);color:#3b2c05}
+.btn.danger{background:var(--orange)}
+.btn.sm{padding:9px 14px;border-radius:12px;font-size:13px;width:auto}
+.btn.light{background:var(--green-soft);color:var(--green)}
+.btn[disabled]{opacity:.5}
+.row-btns{display:flex;gap:8px}
+/* chips */
+.chips{display:flex;gap:8px;flex-wrap:wrap}
+.chip{font-size:12px;padding:6px 12px;border-radius:999px;font-weight:600;white-space:nowrap}
+.chip.paid{background:var(--green-soft);color:var(--green)}
+.chip.wait{background:var(--gold-soft);color:#7a5a06}
+.chip.late{background:var(--orange-soft);color:var(--orange)}
+.chip.due{background:#EFEADF;color:#5d5a52}
+.chip.grey{background:#EFEADF;color:#5d5a52}
+/* turn bar */
+.turns{display:flex;gap:0;overflow-x:auto;padding:6px 2px 2px;scrollbar-width:none}
+.turns::-webkit-scrollbar{display:none}
+.turn{flex:0 0 66px;text-align:center;position:relative}
+.turn .line{position:absolute;top:22px;right:0;left:0;height:2px;background:var(--line)}
+.turn .bub{width:44px;height:44px;border-radius:50%;margin:0 auto;display:grid;place-items:center;position:relative;z-index:1;background:#fff;border:2px solid var(--line);font-weight:700;font-size:15px;color:var(--muted)}
+.turn.done .bub{background:var(--green);border-color:var(--green);color:#fff}
+.turn.now .bub{background:var(--gold);border-color:var(--gold);color:#3b2c05;box-shadow:0 0 0 5px rgba(242,193,78,.25)}
+.turn.me .bub{outline:2px dashed var(--green);outline-offset:2px}
+.turn .nm{font-size:11.5px;margin-top:6px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.turn .mo{font-size:10.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.turn.now .mo{color:#8a6a08;font-weight:700}
+/* list rows */
+.row{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}
+.row:last-child{border-bottom:0}
+.av{width:40px;height:40px;border-radius:50%;background:var(--green-soft);color:var(--green);display:grid;place-items:center;font-weight:700;flex:0 0 auto}
+.grow{flex:1;min-width:0}
+.name{font-weight:600;font-size:14.5px}
+.sub2{font-size:12px;color:var(--muted)}
+.badge{font-size:11px;padding:3px 9px;border-radius:999px;font-weight:600}
+/* forms */
+.field{margin-bottom:12px}
+.field label{display:block;font-size:12.5px;color:var(--muted);margin-bottom:6px;font-weight:600}
+.input{width:100%;background:#fff;border:1.5px solid var(--line);border-radius:14px;padding:13px 14px;outline:none}
+.input:focus{border-color:var(--green)}
+.input.ltr{direction:ltr;text-align:left;font-family:ui-monospace,monospace}
+.stepper{display:flex;align-items:center;justify-content:space-between;gap:14px}
+.stepbtn{width:44px;height:44px;border-radius:50%;border:1.5px solid var(--line);display:grid;place-items:center;font-size:20px;font-weight:700;color:var(--green);background:#fff}
+.choices{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+.choice{border:1.5px solid var(--line);border-radius:14px;padding:11px 6px;text-align:center;font-weight:600;font-size:13.5px;background:#fff}
+.choice.on{border-color:var(--green);background:var(--green-soft);color:var(--green)}
+.opt{display:flex;align-items:center;gap:12px;padding:14px;border:1.5px solid var(--line);border-radius:16px;margin-bottom:10px;background:#fff}
+.opt.on{border-color:var(--green);background:var(--green-soft)}
+.opt .ico{width:38px;height:38px;border-radius:12px;background:var(--green-soft);display:grid;place-items:center;color:var(--green);flex:0 0 auto}
+.opt.on .ico{background:#fff}
+.radio{width:20px;height:20px;border-radius:50%;border:2px solid #C9C2B3;flex:0 0 auto}
+.opt.on .radio{border-color:var(--green);background:radial-gradient(circle,var(--green) 0 45%,#fff 50%)}
+/* instapay card */
+.ipay{background:var(--green);color:#fff;border-radius:22px;padding:18px;margin-bottom:14px}
+.ipay .lbl{font-size:12px;opacity:.85;display:flex;align-items:center;gap:6px}
+.ipay .addr{display:flex;gap:10px;margin-top:12px;align-items:stretch}
+.ipay .val{flex:1;background:rgba(255,255,255,.12);border-radius:14px;padding:14px;font-family:ui-monospace,monospace;font-size:16px;direction:ltr;text-align:left;overflow:auto;white-space:nowrap}
+.ipay .copy{background:#fff;color:var(--green);border-radius:14px;padding:0 14px;font-weight:700;font-size:13px;display:flex;align-items:center;justify-content:center;gap:6px;white-space:nowrap}
+.row-btns .btn{flex:1}
+.steps3{display:flex;gap:6px;justify-content:space-between;margin:16px 0 6px}
+.steps3 div{flex:1;text-align:center;font-size:10.5px;color:var(--muted);line-height:1.35}
+.steps3 b{display:block;width:24px;height:24px;border-radius:50%;background:#EFEADF;color:#5d5a52;margin:0 auto 4px;font-size:11px;line-height:24px}
+.note{background:var(--gold-soft);border-radius:14px;padding:12px 14px;font-size:12.5px;color:#6b5206;display:flex;gap:8px;line-height:1.55}
+.note.warn{background:var(--orange-soft);color:#7d3418}
+.note.info{background:var(--green-soft);color:#0a4a3d}
+/* tabs */
+.tabs{display:flex;gap:6px;background:#EDE7DA;border-radius:14px;padding:4px;margin-bottom:12px}
+.tabs button{flex:1;padding:9px;border-radius:11px;font-size:13px;font-weight:600;color:#5d5a52}
+.tabs button.on{background:#fff;color:var(--green);box-shadow:0 2px 8px rgba(0,0,0,.06)}
+/* bottom nav */
+.nav{position:fixed;bottom:0;right:0;left:0;background:#fff;border-top:1px solid var(--line);display:flex;justify-content:space-around;align-items:flex-end;padding:8px 6px calc(8px + env(safe-area-inset-bottom));z-index:40;max-width:440px;margin:0 auto;border-radius:22px 22px 0 0;box-shadow:0 -6px 24px rgba(7,62,51,.06)}
+.nav a{flex:1;text-align:center;font-size:10.5px;color:var(--muted);padding:4px 0;display:flex;flex-direction:column;align-items:center;gap:3px}
+.nav a.on{color:var(--green);font-weight:700}
+.nav a .ic{font-size:19px;line-height:1}
+.fab{width:54px;height:54px;border-radius:50%;background:var(--green);color:#fff;display:grid;place-items:center;font-size:26px;margin-top:-26px;box-shadow:0 8px 20px rgba(11,92,75,.35);flex:0 0 auto}
+/* sheet */
+.sheet-bg{position:fixed;inset:0;background:rgba(7,30,25,.45);z-index:60;display:flex;align-items:flex-end;justify-content:center}
+.sheet{background:#fff;border-radius:22px 22px 0 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom));width:100%;max-width:440px;max-height:86vh;overflow:auto}
+.sheet h3{font-size:16px;margin-bottom:12px}
+.toast{position:fixed;bottom:96px;right:16px;left:16px;max-width:400px;margin:0 auto;background:var(--green-d);color:#fff;border-radius:14px;padding:12px 16px;font-size:13.5px;z-index:80;text-align:center;box-shadow:0 10px 30px rgba(0,0,0,.25)}
+.demo{display:flex;align-items:center;gap:8px;background:#fff;border:1px dashed #C9BFA8;border-radius:14px;padding:8px 12px;margin-bottom:12px;font-size:11.5px;color:#6b6250}
+.demo b{color:var(--orange)}
+.empty{text-align:center;padding:26px 14px;color:var(--muted)}
+.big{font-family:'Noto Kufi Arabic';font-weight:800;font-size:26px}
+.hr{height:1px;background:var(--line);margin:12px 0}
+.tbl{width:100%;border-collapse:collapse;font-size:12.5px}
+.tbl th{text-align:right;font-weight:600;color:var(--muted);padding:8px 4px;border-bottom:1px solid var(--line);font-size:11.5px}
+.tbl td{padding:9px 4px;border-bottom:1px solid #F2ECDF;vertical-align:middle}
+.tag{font-size:10.5px;padding:2px 8px;border-radius:999px;font-weight:700;white-space:nowrap}
+.t-confirmed{background:var(--green-soft);color:var(--green)}
+.t-claimed{background:var(--gold-soft);color:#7a5a06}
+.t-pending{background:#F3E7C8;color:#7a5a06}
+.t-disputed{background:var(--orange-soft);color:var(--orange)}
+.t-late{background:var(--orange-soft);color:var(--orange)}
+.t-due{background:#EFEADF;color:#5d5a52}
+.t-partial{background:#FBE6D6;color:#8a4318}
+.thumb{width:52px;height:52px;border-radius:10px;object-fit:cover;border:1px solid var(--line)}
+@media print{
+  .nav,.fab,.demo,.no-print{display:none!important}
+  body{background:#fff}
+  .wrap{padding:0}
+  .card,.hero{box-shadow:none;border:1px solid #ddd}
+}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div id="sheet"></div>
+<div id="toast"></div>
+<script>
+/* ============================================================
+   الاسم في مكان واحد. أي تغيير في الاسم بيحصل هنا وبس.
+   ============================================================ */
+const APP = {
+  name: "جمعية تك",
+  mark: "ج",
+  tagline: "دفتر الجمعية",
+  store: "jameya.v1",
+  support: "01200000000"
+};
+document.title = APP.name;
+(function manifest(){
+  try{
+    const m = { name: APP.name + " — " + APP.tagline, short_name: APP.name, start_url: ".", display: "standalone", background_color: "#F6F1E7", theme_color: "#0B5C4B", dir: "rtl", lang: "ar", icons: [] };
+    const l = document.createElement("link"); l.rel = "manifest";
+    l.href = URL.createObjectURL(new Blob([JSON.stringify(m)], {type:"application/json"}));
+    document.head.appendChild(l);
+  }catch(e){}
+})();
+
+/* ============================ أدوات ============================ */
+const MONTHS = ["يناير","فبراير","مارس","أبريل","مايو","يونيو","يوليو","أغسطس","سبتمبر","أكتوبر","نوفمبر","ديسمبر"];
+const money = n => (Math.round(Number(n)||0)).toLocaleString("en-US");
+const uid = p => p + "-" + Math.random().toString(36).slice(2, 8);
+const esc = s => String(s==null?"":s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const D = v => {
+  if (v instanceof Date) return v;
+  const s = String(v == null ? "" : v);
+  const m = s.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  return m ? new Date(+m[1], +m[2]-1, +m[3]) : new Date(v);
+};
+const iso = d => { const x = D(d); return x.getFullYear() + "-" + String(x.getMonth()+1).padStart(2,"0") + "-" + String(x.getDate()).padStart(2,"0"); };
+const dstr = d => { const x = D(d); return x.getDate() + " " + MONTHS[x.getMonth()]; };
+const mstr = d => { const x = D(d); return MONTHS[x.getMonth()] + " " + x.getFullYear(); };
+const addDays = (d,n) => { const x = D(d); x.setDate(x.getDate()+n); return x; };
+const dayDiff = (a,b) => Math.round((D(a) - D(b)) / 86400000);
+const daysAgo = d => dayDiff(new Date(), d);
+const daysLeft = d => dayDiff(d, new Date());
+const todayStr = () => dstr(new Date());
+
+function toast(msg){
+  const t = document.getElementById("toast");
+  t.innerHTML = '<div class="toast">' + esc(msg) + '</div>';
+  clearTimeout(window.__tt); window.__tt = setTimeout(()=>{ t.innerHTML=""; }, 2600);
+}
+function closeSheet(){ document.getElementById("sheet").innerHTML = ""; }
+function openSheet(html){ document.getElementById("sheet").innerHTML = '<div class="sheet-bg" data-act="close-sheet"><div class="sheet" data-stop="1">' + html + '</div></div>'; }
+function copyText(txt, okMsg){
+  const done = () => toast(okMsg || "اتنسخ");
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(txt).then(done).catch(()=>fallbackCopy(txt, done));
+  } else fallbackCopy(txt, done);
+}
+function fallbackCopy(txt, done){
+  try{
+    const ta = document.createElement("textarea"); ta.value = txt; ta.style.position="fixed"; ta.style.opacity="0";
+    document.body.appendChild(ta); ta.select(); document.execCommand("copy"); ta.remove(); done();
+  }catch(e){ toast("انسخ العنوان بإيدك: " + txt); }
+}
+
+const ICONS = {
+  home:'<path d="M3 10.6 12 3l9 7.6V20a1 1 0 0 1-1 1h-5v-6.5H9V21H4a1 1 0 0 1-1-1z"/>',
+  bell:'<path d="M18 15.5V10a6 6 0 1 0-12 0v5.5L4.5 18h15z"/><path d="M10 21h4"/>',
+  card:'<rect x="2.5" y="5" width="19" height="14" rx="3"/><path d="M2.5 10h19"/>',
+  user:'<circle cx="12" cy="8" r="3.6"/><path d="M4.5 21c1.2-4 4-6 7.5-6s6.3 2 7.5 6"/>',
+  plus:'<path d="M12 5v14M5 12h14"/>',
+  calendar:'<rect x="3.5" y="5" width="17" height="16" rx="3"/><path d="M8 3v4M16 3v4M3.5 10h17"/>',
+  copy:'<rect x="9" y="9" width="11" height="11" rx="2.5"/><path d="M15 5.5A2.5 2.5 0 0 0 12.5 3H6a3 3 0 0 0-3 3v6.5A2.5 2.5 0 0 0 5.5 15"/>',
+  zap:'<path d="M13 2 4 14h6l-1 8 9-12h-6z"/>',
+  info:'<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/>',
+  check:'<path d="m4 12.5 5.5 5.5L20 6.5"/>',
+  upload:'<path d="M12 16V4"/><path d="m7 9 5-5 5 5"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/>',
+  send:'<path d="M21 3 10.5 13.5"/><path d="M21 3l-7 18-3.5-7.5L3 10z"/>',
+  flask:'<path d="M9 3h6M10 3v6L4.5 19a1.6 1.6 0 0 0 1.4 2.4h12.2A1.6 1.6 0 0 0 19.5 19L14 9V3"/>'
+};
+function ic(name, size){
+  const s = size || 20;
+  return '<svg width="' + s + '" height="' + s + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + (ICONS[name]||"") + '</svg>';
+}
+
+/* ============================ البيانات ============================ */
+let S = null;                 // الحالة
+const listeners = [];
+function save(){
+  try{ localStorage.setItem(APP.store, JSON.stringify(S)); }catch(e){ /* التخزين مش متاح */ }
+}
+function load(){
+  try{
+    const raw = localStorage.getItem(APP.store);
+    if (raw) { S = JSON.parse(raw); if (S && S.circles) return; }
+  }catch(e){}
+  S = seed();
+  save();
+}
+
+function seed(){
+  const now = new Date();
+  const y = now.getFullYear(), m = now.getMonth();
+  const dueOf = (offset) => { const d = new Date(y, m + offset, 25); return iso(d); };
+  const start = iso(new Date(y, m - 2, 1));
+
+  const raw = [
+    ["أحمد سيد",    "01011112222", "ahmed.sayed@instapay", "ipa",   "admin"],
+    ["منى عبد الله","01022223333", "01022223333",          "phone", "member"],
+    ["سامح فؤاد",   "01023456789", "s.fouad@instapay",      "ipa",   "member"],
+    ["أنت",         "01033334444", "mahmoud@instapay",      "ipa",   "member"],
+    ["هند مصطفى",   "01044445555", "01044445555",           "phone", "member"],
+    ["كريم فتحي",   "01055556666", "karim.fathy@instapay",  "ipa",   "member"],
+    ["نورهان علي",  "01066667777", "nourhan@instapay",      "ipa",   "member"],
+    ["طارق حسن",    "01077778888", "01077778888",           "phone", "member"]
+  ];
+  const members = raw.map((r,i)=>({
+    id: "mem-" + (i+1), name: r[0], phone: r[1], instapay: r[2], kind: r[3],
+    role: r[4], position: i+1, status: "active", lateness: 0, credit: 0,
+    joinedAt: start
+  }));
+
+  const circle = {
+    id: "c-1", name: "جمعية الشغل", adminId: "mem-1",
+    installment: 2000, membersCount: 8, period: "monthly", dueDay: 25,
+    startDate: start, orderMode: "manual", inviteCode: "DAWR24", status: "active",
+    createdAt: start, members, rounds: [], installments: [], payments: [],
+    events: [], notifications: [], audit: [], reminders: [], orderRequests: [], joinRequests: []
+  };
+
+  // الأدوار: 8 أدوار، الأول من شهرين
+  for (let r = 1; r <= 8; r++) {
+    const due = dueOf(r - 3);
+    circle.rounds.push({
+      no: r, dueDate: due, beneficiaryId: "mem-" + r,
+      status: r < 3 ? "received" : (r === 3 ? "collecting" : "upcoming"),
+      receivedAt: r < 3 ? due : null
+    });
+    members.forEach(mm => {
+      circle.installments.push({
+        id: "ins-" + r + "-" + mm.id, roundNo: r, memberId: mm.id,
+        amount: 2000, dueDate: due, status: "due", confirmedTotal: 0,
+        claimedAt: null, receiverId: "mem-" + r
+      });
+    });
+  }
+  const inst = (r, mid) => circle.installments.find(x => x.roundNo === r && x.memberId === mid);
+  let ref = 4471820;
+  function paid(r, mid, when){
+    const i = inst(r, mid); i.status = "confirmed"; i.confirmedTotal = 2000; i.claimedAt = when;
+    circle.payments.push({
+      id: uid("pay"), installmentId: i.id, payerId: mid, receiverId: "mem-" + r,
+      claimedAmount: 2000, confirmedAmount: 2000, reference: String(++ref),
+      proof: null, note: "", claimedAt: when, confirmedAt: when,
+      confirmedBy: "mem-" + r, status: "confirmed", disputeReason: ""
+    });
+  }
+  [1,2].forEach(r => members.forEach(mm => paid(r, mm.id, addDays(dueOf(r-3), -2).toISOString())));
+  // طارق اتأخر في الشهر اللي فات
+  inst(2, "mem-8").status = "confirmed";
+  circle.payments.find(p => p.installmentId === inst(2,"mem-8").id).confirmedAt = addDays(dueOf(-1), 4).toISOString();
+  members[7].lateness = 1;
+  // الشهر الحالي
+  ["mem-1","mem-2","mem-3","mem-5"].forEach(mid => paid(3, mid, addDays(new Date(), -3).toISOString()));
+  ["mem-6","mem-7"].forEach((mid, k) => {
+    const i = inst(3, mid);
+    i.status = "claimed"; i.claimedAt = addDays(new Date(), k === 0 ? -8 : -2).toISOString();
+    circle.payments.push({
+      id: uid("pay"), installmentId: i.id, payerId: mid, receiverId: "mem-3",
+      claimedAmount: 2000, confirmedAmount: null, reference: String(++ref),
+      proof: null, note: "", claimedAt: i.claimedAt, confirmedAt: null,
+      confirmedBy: null, status: "claimed", disputeReason: ""
+    });
+  });
+
+  circle.notifications.push(
+    { id: uid("n"), toId: "mem-4", at: new Date().toISOString(), title: "فاضل 6 أيام على قسط ديسمبر", body: "قسطك 2,000 ج.م مستحق 25 ديسمبر، وبيتحوّل لسامح فؤاد.", read: false },
+    { id: uid("n"), toId: "mem-3", at: new Date().toISOString(), title: "عندك تحويلين مستنيين تأكيد", body: "كريم ونورهان سجّلوا إنهم حوّلوا. أكّد الاستلام لما يوصل.", read: false }
+  );
+  circle.audit.push({ at: start, actorId: "mem-1", action: "إنشاء الجمعية", detail: "8 أعضاء · 2,000 ج.م شهريًا" });
+
+  return { version: 1, meId: "mem-4", view: {}, circles: [circle] };
+}
+
+/* ============================ استعلامات ============================ */
+const me = () => S.meId;
+const circleById = id => S.circles.find(c => c.id === id);
+const memberById = (c, id) => c.members.find(m => m.id === id);
+const meIn = c => memberById(c, S.meId);
+const myCircle = () => S.circles[0];
+const activeCircles = () => S.circles.filter(c => c.status !== "cancelled");
+const currentRound = c => c.rounds.find(r => r.status === "collecting") || c.rounds.find(r => r.status === "upcoming");
+const receivedCount = c => c.rounds.filter(r => r.status === "received").length;
+const installmentsOf = (c, mid) => c.installments.filter(i => i.memberId === mid).sort((a,b)=>a.roundNo-b.roundNo);
+const paymentOf = (c, iid) => c.payments.filter(p => p.installmentId === iid && p.status !== "reversed").slice(-1)[0];
+const paymentsToMe = c => c.payments.filter(p => p.receiverId === S.meId && p.status === "claimed");
+
+// الحالة الفعلية للقسط (بتحسب قواعد 7 و14 يوم والـ late)
+function eff(inst){
+  if (inst.status === "confirmed" || inst.status === "partial") return inst.status;
+  if (inst.status === "claimed") {
+    const d = daysAgo(inst.claimedAt);
+    if (d >= 14) return "disputed";
+    if (d >= 7) return "pending";
+    return "claimed";
+  }
+  if (inst.status === "due") return daysAgo(inst.dueDate) > 0 ? "late" : "due";
+  return inst.status;
+}
+const STLABEL = { due:"مستحق", claimed:"مستني تأكيد", pending:"معلّقة", disputed:"متنازع عليها", confirmed:"مدفوع", partial:"مدفوع جزئي", late:"متأخر", waived:"معفي" };
+const STCLASS = { due:"t-due", claimed:"t-claimed", pending:"t-pending", disputed:"t-disputed", confirmed:"t-confirmed", partial:"t-partial", late:"t-late", waived:"t-due" };
+function stTag(inst){ const s = eff(inst); return '<span class="tag ' + STCLASS[s] + '">' + STLABEL[s] + '</span>'; }
+
+function roundCounts(c, roundNo){
+  const list = c.installments.filter(i => i.roundNo === roundNo);
+  const out = { confirmed:0, claimed:0, late:0, due:0, total:list.length };
+  list.forEach(i => { const s = eff(i); if (s==="confirmed"||s==="partial") out.confirmed++; else if (s==="claimed"||s==="pending"||s==="disputed") out.claimed++; else if (s==="late") out.late++; else out.due++; });
+  return out;
+}
+function myDueInstallment(c){
+  return c.installments.find(i => i.memberId === S.meId && (eff(i)==="due" || eff(i)==="late") && i.roundNo <= (currentRound(c)?currentRound(c).no:99));
+}
+function totalsOf(c, mid){
+  const list = installmentsOf(c, mid);
+  let paid = 0, received = 0;
+  list.forEach(i => { if (eff(i)==="confirmed"||eff(i)==="partial") paid += (i.confirmedTotal||0); });
+  c.payments.forEach(p => { if (p.receiverId === mid && p.status === "confirmed") received += (p.confirmedAmount||0); });
+  const m = memberById(c, mid);
+  return { paid, received, late: m ? m.lateness : 0, credit: m ? m.credit : 0, count: list.length };
+}
+function notify(c, toId, title, body){
+  c.notifications.push({ id: uid("n"), toId, at: new Date().toISOString(), title, body, read: false });
+}
+function audit(c, action, detail){
+  c.audit.push({ at: new Date().toISOString(), actorId: S.meId, action, detail });
+}
+function logEvent(c, action, detail){
+  c.events.push({ at: new Date().toISOString(), actorId: S.meId, action, detail });
+}
+
+/* ============================ الأفعال ============================ */
+function claimPayment(c, inst, reference, note, proof){
+  reference = (reference||"").trim();
+  if (!reference) { toast("لازم رقم العملية من تطبيق البنك — الدفعة مش بتتسجل من غيره"); return false; }
+  if (reference.length > 40) { toast("رقم العملية طويل — 40 حرف كحد أقصى"); return false; }
+  const r = currentRound(c);
+  inst.status = "claimed"; inst.claimedAt = new Date().toISOString();
+  c.payments.push({
+    id: uid("pay"), installmentId: inst.id, payerId: S.meId, receiverId: inst.receiverId,
+    claimedAmount: inst.amount, confirmedAmount: null, reference, proof: proof||null,
+    note: note||"", claimedAt: inst.claimedAt, confirmedAt: null, confirmedBy: null,
+    status: "claimed", disputeReason: ""
+  });
+  const rec = memberById(c, inst.receiverId);
+  notify(c, inst.receiverId, "حد قال إنه حوّل لك", (meIn(c).name) + " سجّل تحويل " + money(inst.amount) + " ج.م · رقم العملية " + reference);
+  logEvent(c, "حوّلت", money(inst.amount) + " ج.م لـ " + (rec?rec.name:"") + " · " + reference);
+  save(); return true;
+}
+function confirmPayment(c, pay, amount){
+  const inst = c.installments.find(i => i.id === pay.installmentId);
+  const val = Number(amount == null ? pay.claimedAmount : amount);
+  pay.status = "confirmed"; pay.confirmedAmount = val; pay.confirmedAt = new Date().toISOString(); pay.confirmedBy = S.meId;
+  inst.confirmedTotal = val;
+  inst.status = val >= inst.amount ? "confirmed" : "partial";
+  const payer = memberById(c, pay.payerId);
+  if (val >= inst.amount) {
+    notify(c, pay.payerId, "سامح أكّد إنه استلم", "قسط " + money(inst.amount) + " ج.م اتأكد. مفيش حاجة عليك الشهر ده.");
+  } else {
+    const diff = inst.amount - val;
+    notify(c, pay.payerId, "المستلم أكّد مبلغ أقل", "أكّد استلام " + money(val) + " ج.م، وفاضل " + money(diff) + " ج.م على القسط.");
+  }
+  if (pay.payerId === S.meId) { const m = meIn(c); if (val > inst.amount) m.credit += (val - inst.amount); }
+  logEvent(c, "تأكيد استلام", "من " + (payer?payer.name:"") + " · " + money(val) + " ج.م");
+  audit(c, "تأكيد دفعة", (payer?payer.name:"") + " · " + money(val) + " ج.م");
+  save();
+  return val >= inst.amount;
+}
+function rejectPayment(c, pay, reason){
+  pay.status = "disputed"; pay.disputeReason = reason || "المستلم قال مش وصلت";
+  const inst = c.installments.find(i => i.id === pay.installmentId);
+  inst.status = daysAgo(inst.dueDate) > 0 ? "late" : "due";
+  inst.claimedAt = null;
+  notify(c, pay.payerId, "المستلم قال التحويل مش وصل", "راجع رقم العملية " + pay.reference + " في تطبيق بنكك، أو حوّل تاني وسجّل الدفعة من جديد.");
+  logEvent(c, "إنكار استلام", "رقم العملية " + pay.reference + " · " + (reason||""));
+  audit(c, "دفعة متنازع عليها", (memberById(c,pay.payerId)||{}).name + " · " + pay.reference);
+  save();
+}
+function suspendTurn(c, mid, reason){
+  const m = memberById(c, mid);
+  m.suspended = true; m.suspendReason = reason || "متأخر";
+  notify(c, mid, "استلامك اتعلّق", "الأمين علّق استلام دورك بسبب: " + (reason||"متأخر") + ". بيتقفل بسداد أو تسوية.");
+  audit(c, "تعليق دور", m.name + " · " + (reason||""));
+  save();
+}
+function remindMember(c, mid, kind){
+  const m = memberById(c, mid);
+  const inst = myDueInstallmentOf(c, mid);
+  c.reminders.push({ id: uid("r"), toId: mid, kind: kind||"manual", at: new Date().toISOString(), by: S.meId });
+  notify(c, mid, "تذكير بقسط الشهر", "قسطك " + money(inst ? inst.amount : c.installment) + " ج.م" + (inst ? " مستحق " + dstr(inst.dueDate) : "") + ". حوّل وانست سامح.");
+  save();
+  toast("اتبعت تذكير لـ " + m.name + " جوه التطبيق");
+}
+function myDueInstallmentOf(c, mid){
+  return c.installments.find(i => i.memberId === mid && (eff(i)==="due"||eff(i)==="late"));
+}
+function requestOrderChange(c, fromPos, toPos){
+  const first = receivedCount(c) > 0;
+  c.orderRequests.push({ id: uid("o"), at: new Date().toISOString(), byId: S.meId, fromPos, toPos, status: first ? "pending" : "approved", approvals: {} });
+  if (!first) { applyOrder(c, fromPos, toPos); audit(c, "تعديل الترتيب", "قبل أول استلام · الأمين لوحده"); save(); return "done"; }
+  notify(c, c.adminId, "طلب تعديل ترتيب", "محتاج موافقة كل الأعضاء قبل التنفيذ.");
+  audit(c, "طلب تعديل ترتيب", "من " + fromPos + " لـ " + toPos);
+  save(); return "pending";
+}
+function approveOrder(c, reqId){
+  const req = c.orderRequests.find(r => r.id === reqId);
+  req.approvals[S.meId] = true;
+  const needed = c.members.filter(m => m.status === "active").length;
+  if (Object.keys(req.approvals).length >= needed) { applyOrder(c, req.fromPos, req.toPos); req.status = "approved"; audit(c, "تنفيذ تعديل الترتيب", "بموافقة كل الأعضاء"); }
+  save();
+  return req.status;
+}
+function applyOrder(c, fromPos, toPos){
+  const a = c.members.find(m => m.position === fromPos), b = c.members.find(m => m.position === toPos);
+  if (!a || !b) return;
+  a.position = toPos; b.position = fromPos;
+}
+function startCircle(c){
+  c.status = "active"; c.startDate = iso(new Date());
+  c.members.forEach((m,i) => { if (!m.position) m.position = i + 1; });
+  c.membersCount = c.members.filter(m=>m.status==="active").length;
+  c.rounds = []; c.installments = [];
+  for (let r = 1; r <= c.membersCount; r++) {
+    const due = iso(new Date(new Date().getFullYear(), new Date().getMonth() + (r-1), c.dueDay));
+    const ben = c.members.filter(m=>m.status==="active").sort((a,b)=>a.position-b.position)[r-1];
+    c.rounds.push({ no:r, dueDate:due, beneficiaryId: ben.id, status: r===1?"collecting":"upcoming", receivedAt:null });
+    c.members.filter(m=>m.status==="active").forEach(mm => {
+      c.installments.push({ id: uid("ins"), roundNo:r, memberId:mm.id, amount:c.installment, dueDate:due, status:"due", confirmedTotal:0, claimedAt:null, receiverId: ben.id });
+    });
+  }
+  audit(c, "بدء الجمعية", c.membersCount + " عضو · " + money(c.installment) + " ج.م");
+  save();
+}
+function closeCircle(c){
+  c.status = "completed"; c.closedAt = new Date().toISOString();
+  audit(c, "إغلاق الجمعية", "محضر إغلاق");
+  save();
+}
+function reopenCircle(c){
+  c.status = "active"; c.closedAt = null;
+  audit(c, "إعادة فتح الجمعية", "خلال 30 يوم");
+  save();
+}
+
+/* ============================ الواجهات ============================ */
+function header(title, sub, opts){
+  opts = opts || {};
+  return '<div class="top">' +
+    '<div class="brand">' +
+      '<div class="logo">' + esc(APP.mark || APP.name.slice(0,1)) + '</div>' +
+      '<div><div class="brand-name">' + esc(title || APP.name) + '</div>' +
+      (sub ? '<div class="brand-sub">' + esc(sub) + '</div>' : '') + '</div>' +
+    '</div>' +
+    '<div style="display:flex;gap:8px">' +
+      (opts.bell === false ? "" : '<a class="iconbtn" href="#/notifications">' + ic("bell", 20) + (unreadCount() ? '<i class="dot"></i>' : '') + '</a>') +
+      (opts.back ? '<a class="iconbtn" href="' + opts.back + '">›</a>' : '') +
+    '</div>' +
+  '</div>';
+}
+function backHeader(title, href){
+  return '<div class="back"><a class="arrow" href="' + href + '">›</a><h2 class="kufi" style="font-size:17px">' + esc(title) + '</h2></div>';
+}
+function unreadCount(){
+  let n = 0;
+  S.circles.forEach(c => n += c.notifications.filter(x => x.toId === S.meId && !x.read).length);
+  return n;
+}
+function nav(active){
+  const item = (href, ic, label, key) => '<a href="' + href + '" class="' + (active===key?'on':'') + '"><span class="ic">' + ic + '</span>' + label + '</a>';
+  return '<nav class="nav">' +
+    item("#/account", ic("user"), "حسابي", "account") +
+    item("#/notifications", ic("bell"), "التنبيهات", "notifications") +
+    '<a href="#/create" class="fab">' + ic("plus", 26) + '</a>' +
+    item("#/payments", ic("card"), "الدفعات", "payments") +
+    item("#/home", ic("home"), "جمعياتي", "home") +
+  '</nav>';
+}
+function demoBar(){
+  return '<div class="demo"><span style="color:var(--green);display:flex">' + ic("flask",18) + '</span><div class="grow"><b>وضع تجريبي</b> · البيانات على الموبايل ده بس، ومفيش حسابات حقيقية. ' +
+    'الشخصية: <b>' + esc(meIn(myCircle()) ? meIn(myCircle()).name : "—") + '</b></div>' +
+    '<button class="btn sm light" data-act="switch-user">بدّل</button></div>';
+}
+function progressBlock(c){
+  const done = receivedCount(c), total = c.rounds.length || c.membersCount;
+  const pct = total ? Math.round(done / total * 100) : 0;
+  const cur = currentRound(c);
+  const curNo = cur ? cur.no : 1;
+  return '<div class="progress"><i style="width:' + pct + '%"></i></div>' +
+    '<div class="plabels"><span>خلصنا ' + (done===1?"دور":done===2?"دورين":done + " أدوار") + ' من ' + total + '</span>' +
+    '<span>الشهر ' + (curNo===1?"الأول":curNo===2?"الثاني":curNo===3?"الثالث":curNo + "") + ' من ' + total + '</span></div>';
+}
+function heroCard(c, compact){
+  return '<div class="hero">' +
+    '<div class="row1"><span class="pill">' + (c.status==="active"?"شغّالة":c.status==="draft"?"مسودة":c.status==="completed"?"خلصت":"متوقفة") + '</span>' +
+    '<div style="text-align:left"><h2>' + esc(c.name) + '</h2></div></div>' +
+    '<div style="text-align:left"><div class="total num">' + money(c.installment * c.membersCount) + '</div>' +
+    '<div class="sub">كل واحد بياخدها مرة واحدة في دوره</div></div>' +
+    '<div class="stats">' +
+      '<div class="stat"><b class="num">' + money(c.installment) + '</b><span>القسط الشهري</span></div>' +
+      '<div class="stat"><b class="num">' + c.membersCount + '</b><span>أعضاء</span></div>' +
+      '<div class="stat"><b class="num">' + (c.rounds.length || c.membersCount) + '</b><span>شهور</span></div>' +
+    '</div>' + (compact ? "" : progressBlock(c)) + '</div>';
+}
+function dueCard(c){
+  const inst = myDueInstallment(c);
+  if (!inst) return "";
+  const rec = memberById(c, inst.receiverId);
+  const left = daysLeft(inst.dueDate);
+  const late = eff(inst) === "late";
+  return '<div class="card" style="border-right:5px solid ' + (late?'var(--orange)':'var(--gold)') + '">' +
+    '<div class="row-between" style="margin-bottom:8px"><div class="name">' + (late ? "عليك قسط متأخر" : "عليك قسط " + MONTHS[D(inst.dueDate).getMonth()]) + '</div>' +
+    '<span class="tag ' + (late?'t-late':'t-claimed') + '">' + (late ? "متأخر" : "مستحق") + '</span></div>' +
+    '<div class="row-between" style="margin-bottom:12px"><div class="big num" style="font-size:24px">' + money(inst.amount) + ' <span class="tiny muted">ج.م</span></div>' +
+    '<div style="text-align:left"><div class="sub2 num">' + (late ? 'كان مستحق ' + dstr(inst.dueDate) : 'مستحق ' + dstr(inst.dueDate)) + '</div>' +
+    '<div class="tiny muted">' + (late ? 'متأخر ' + daysAgo(inst.dueDate) + ' يوم' : (left >= 0 ? 'فاضل ' + left + ' يوم' : '')) + ' · لـ ' + esc(rec?rec.name:"") + '</div></div></div>' +
+    '<a class="btn" href="#/pay/' + inst.id + '">حوّلت؟ سجّلها</a></div>';
+}
+function turnBar(c){
+  const list = c.members.filter(m=>m.status==="active").sort((a,b)=>a.position-b.position);
+  const cur = currentRound(c);
+  return '<div class="turns">' + list.map(m => {
+    const round = c.rounds.find(r => r.beneficiaryId === m.id);
+    const done = round && round.status === "received";
+    const now = round && round.status === "collecting";
+    const label = round ? (done ? "استلم" : mstr(round.dueDate).split(" ")[0]) : "";
+    return '<div class="turn ' + (done?"done":"") + ' ' + (now?"now":"") + ' ' + (m.id===S.meId?"me":"") + '">' +
+      '<div class="line"></div>' +
+      '<div class="bub">' + (done ? "✓" : esc(m.name.trim().charAt(0))) + '</div>' +
+      '<div class="nm">' + esc(m.id===S.meId ? "أنت" : m.name.split(" ")[0]) + '</div>' +
+      '<div class="mo">' + (now ? "دلوقتي" : label) + '</div></div>';
+  }).join("") + '</div>';
+}
+function chipsRow(c){
+  const cur = currentRound(c); if (!cur) return "";
+  const k = roundCounts(c, cur.no);
+  return '<div class="chips" style="margin-top:12px">' +
+    '<span class="chip paid num">' + k.confirmed + ' مدفوع</span>' +
+    '<span class="chip wait num">' + k.claimed + ' مستني تأكيد</span>' +
+    (k.late ? '<span class="chip late num">' + k.late + ' متأخر</span>' : '') +
+    '<span class="chip due num">' + k.due + ' لسه</span>' +
+  '</div>';
+}
+function myTurnCard(c){
+  const mine = c.members.find(m => m.id === S.meId); if (!mine) return "";
+  const round = c.rounds.find(r => r.beneficiaryId === S.meId); if (!round) return "";
+  const done = round.status === "received";
+  const left = daysLeft(round.dueDate);
+  return '<div class="card"><div class="row-between">' +
+    '<div style="display:flex;align-items:center;gap:12px"><div class="av" style="width:46px;height:46px;border-radius:14px">' + ic("calendar",22) + '</div>' +
+    '<div><div class="name">' + (done ? "استلمت دورك" : "دورك — " + mstr(round.dueDate)) + '</div>' +
+    '<div class="sub2">' + (done ? "القسط اتقفل" : "بعد " + (memberById(c, (c.members.find(m=>m.position===mine.position-1)||{}).id)||{}).name + " · فاضل " + Math.max(left,0) + " يوم") + '</div></div></div>' +
+    '<div style="text-align:left"><div class="big num" style="font-size:20px;color:var(--green)">' + money(c.installment * c.membersCount) + '</div>' +
+    '<div class="tiny muted">هتستلمها</div></div></div></div>';
+}
+
+/* ---------------------------- الرئيسية ---------------------------- */
+function viewHome(){
+  const circles = activeCircles();
+  let pending = 0;
+  circles.forEach(c => pending += paymentsToMe(c).length);
+  let html = header(APP.name, APP.tagline);
+  html += demoBar();
+  if (pending) html += '<a href="#/confirm" class="card" style="display:flex;align-items:center;gap:12px;background:var(--gold-soft);border:1px solid #EFD9A0">' +
+    '<span style="color:#8a6a08;display:flex">' + ic("send",22) + '</span><div class="grow"><div class="name">عندك ' + pending + ' تحويل مستني تأكيد</div><div class="sub2">حد قال إنه حوّل لك — أكّد الاستلام</div></div><span style="color:#8a6a08">‹</span></a>';
+  if (!circles.length) {
+    html += '<div class="card empty"><div style="font-size:34px">📒</div><p>لسه مفيش جمعية.<br>اعمل واحدة، وابعت الكود لأصحابك.</p><a class="btn" href="#/create">اعمل جمعية</a></div>';
+  }
+  circles.forEach(c => {
+    const cur = currentRound(c);
+    const ben = cur ? memberById(c, cur.beneficiaryId) : null;
+    html += '<a href="#/circle/' + c.id + '" style="display:block">' + heroCard(c, false) + '</a>';
+    html += '<div class="card" style="margin-top:-6px">' +
+      '<div class="row-between"><div><div class="sub2">الدور الحالي</div><div class="name">' + esc(ben ? (ben.id===S.meId ? "أنت" : ben.name) : "—") + '</div></div>' +
+      '<div style="text-align:left"><div class="sub2">' + (c.status==="draft" ? "مسودة — لسه مبدأتش" : "ميعاده " + (cur?dstr(cur.dueDate):"")) + '</div>' +
+      '<div class="tiny muted num">' + c.membersCount + ' عضو · ' + money(c.installment) + ' ج.م</div></div></div></div>';
+    const d = dueCard(c); if (d) html += d;
+  });
+  return html + nav("home");
+}
+
+/* ---------------------------- شاشة الجمعية ---------------------------- */
+function viewCircle(id){
+  const c = circleById(id); if (!c) return viewHome();
+  const tab = (S.view[id] && S.view[id].tab) || "members";
+  const iAmAdmin = c.adminId === S.meId;
+  let html = backHeader(c.name, "#/home");
+  html += heroCard(c, false);
+  const d = dueCard(c); if (d) html += d;
+  html += myTurnCard(c);
+  const toMe = paymentsToMe(c).length;
+  if (toMe) html += '<a href="#/confirm" class="card" style="display:flex;align-items:center;gap:12px;background:var(--gold-soft);border:1px solid #EFD9A0">' +
+    '<span style="color:#8a6a08;display:flex">' + ic("send",20) + '</span><div class="grow"><div class="name">' + toMe + ' تحويل مستني تأكيدك</div>' +
+    '<div class="sub2">حد قال إنه حوّل لك — أكّد الاستلام</div></div><span style="color:#8a6a08">‹</span></a>';
+  html += '<div class="card"><div class="section-title" style="margin:0 0 6px"><h3>دور مين؟</h3>' +
+    '<a href="#/statement/' + c.id + '/' + S.meId + '">كشف حسابي ›</a></div>' + turnBar(c) + chipsRow(c) + '</div>';
+  if (c.status === "draft") {
+    html += '<div class="card"><div class="note info">الجمعية مسودة. ضم الأعضاء بالأرقام أو ابعت الكود، وبعدين ابدأ.</div>' +
+      '<div class="row-between" style="margin-top:12px"><div class="sub2">كود الدعوة</div><div class="name num" style="letter-spacing:2px">' + esc(c.inviteCode) + '</div>' +
+      '<button class="btn sm light" data-act="copy" data-copy="' + esc(c.inviteCode) + '">انسخ</button></div>' +
+      '<div style="margin-top:12px"><button class="btn" data-act="start-circle" data-id="' + c.id + '">ابدأ الجمعية</button></div></div>';
+  }
+  html += '<div class="tabs">' +
+    '<button class="' + (tab==="members"?"on":"") + '" data-act="tab" data-id="' + c.id + '" data-tab="members">الأعضاء</button>' +
+    '<button class="' + (tab==="payments"?"on":"") + '" data-act="tab" data-id="' + c.id + '" data-tab="payments">دفعات الشهر</button>' +
+    '<button class="' + (tab==="log"?"on":"") + '" data-act="tab" data-id="' + c.id + '" data-tab="log">السجل</button>' +
+  '</div>';
+  if (tab === "members") html += membersTab(c, iAmAdmin);
+  else if (tab === "payments") html += monthPaymentsTab(c);
+  else html += logTab(c);
+  return html + nav("");
+}
+function membersTab(c, iAmAdmin){
+  const list = c.members.slice().sort((a,b)=>a.position-b.position);
+  let html = '<div class="card">';
+  list.forEach(m => {
+    const t = totalsOf(c, m.id);
+    html += '<div class="row"><div class="av">' + esc(m.name.trim().charAt(0)) + '</div>' +
+      '<div class="grow"><div class="name">' + esc(m.id===S.meId ? m.name + " (أنت)" : m.name) + (m.role==="admin"?' <span class="tiny muted">· أمين</span>':'') + '</div>' +
+      '<div class="sub2 num" dir="ltr">' + esc(m.instapay) + '</div></div>' +
+      '<div style="text-align:left"><div class="tiny muted">دور ' + m.position + '</div>' +
+      (t.late ? '<span class="tag t-late num">' + t.late + ' تأخير</span>' : '<span class="tag t-confirmed">منتظم</span>') + '</div></div>';
+    if (iAmAdmin && m.id !== c.adminId) {
+      html += '<div class="row-btns" style="justify-content:flex-end;margin:-4px 0 10px">' +
+        '<button class="btn sm light" data-act="remind" data-id="' + c.id + '" data-mid="' + m.id + '">تذكير</button>' +
+        '<button class="btn sm light" data-act="suspend" data-id="' + c.id + '" data-mid="' + m.id + '">' + (m.suspended?"إلغاء تعليق الدور":"تعليق الدور") + '</button>' +
+        '<a class="btn sm light" href="#/statement/' + c.id + '/' + m.id + '">كشفه</a></div>';
+    }
+  });
+  html += '</div>';
+  if (iAmAdmin) {
+    html += '<div class="card"><div class="section-title" style="margin:0 0 8px"><h3>إدارة</h3></div>' +
+      '<div class="row-btns" style="flex-wrap:wrap">' +
+      '<button class="btn sm ghost" data-act="add-member" data-id="' + c.id + '">+ عضو بالرقم</button>' +
+      '<button class="btn sm ghost" data-act="invite" data-id="' + c.id + '">كود الدعوة</button>' +
+      '<button class="btn sm ghost" data-act="order" data-id="' + c.id + '">تغيير الترتيب</button>' +
+      '<a class="btn sm ghost" href="#/close/' + c.id + '">إغلاق ومحضر</a>' +
+      '</div>' +
+      (c.joinRequests && c.joinRequests.length ? '<div class="hr"></div><div class="sub2">طلبات انضمام: ' + c.joinRequests.length + '</div>' +
+        c.joinRequests.map(j => '<div class="row"><div class="grow"><div class="name">' + esc(j.name) + '</div><div class="sub2 num" dir="ltr">' + esc(j.instapay) + '</div></div>' +
+        '<button class="btn sm" data-act="approve-join" data-id="' + c.id + '" data-jid="' + j.id + '">موافقة</button>' +
+        '<button class="btn sm light" data-act="reject-join" data-id="' + c.id + '" data-jid="' + j.id + '">رفض</button></div>').join("") : "") +
+      '</div>';
+  }
+  return html;
+}
+function monthPaymentsTab(c){
+  const cur = currentRound(c); if (!cur) return '<div class="card empty">لسه مفيش أدوار.</div>';
+  const list = c.installments.filter(i => i.roundNo === cur.no);
+  let html = '<div class="card"><div class="sub2" style="margin-bottom:6px">قسط ' + mstr(cur.dueDate) + ' · ' + money(c.installment) + ' ج.م لكل عضو</div>';
+  list.sort((a,b)=> (memberById(c,a.memberId).position - memberById(c,b.memberId).position)).forEach(i => {
+    const m = memberById(c, i.memberId), p = paymentOf(c, i.id);
+    html += '<div class="row"><div class="av">' + esc(m.name.trim().charAt(0)) + '</div>' +
+      '<div class="grow"><div class="name">' + esc(m.id===S.meId ? "أنت" : m.name) + '</div>' +
+      '<div class="sub2">' + (p ? "رقم العملية <span class='num'>" + esc(p.reference) + "</span>" : (eff(i)==="late" ? "متأخر " + daysAgo(i.dueDate) + " يوم" : "مستحق " + dstr(i.dueDate))) + '</div></div>' +
+      stTag(i) + '</div>';
+  });
+  return html + '</div>';
+}
+function logTab(c){
+  const rows = c.events.slice().reverse().slice(0, 40);
+  if (!rows.length) return '<div class="card empty">مفيش حركات لسه.</div>';
+  return '<div class="card">' + rows.map(e => {
+    const m = memberById(c, e.actorId) || {name:"النظام"};
+    return '<div class="row"><div class="grow"><div class="name" style="font-size:13.5px">' + esc(e.action) + ' · ' + esc(e.detail||"") + '</div>' +
+      '<div class="sub2">' + esc(m.name) + ' · ' + dstr(e.at) + ' ' + new Date(e.at).toTimeString().slice(0,5) + '</div></div></div>';
+  }).join("") + '</div>';
+}
+
+/* ---------------------------- شاشة الدفع ---------------------------- */
+function viewPay(instId){
+  let c = null, inst = null;
+  S.circles.forEach(x => { const i = x.installments.find(y => y.id === instId); if (i) { c = x; inst = i; } });
+  if (!inst) return viewHome();
+  const rec = memberById(c, inst.receiverId);
+  const st = eff(inst);
+  const p = paymentOf(c, inst.id);
+  let html = backHeader("قسط " + MONTHS[new Date(inst.dueDate).getMonth()] + " · " + c.name, "#/circle/" + c.id);
+
+  if (st === "claimed" || st === "pending" || st === "confirmed" || st === "partial") {
+    html += '<div class="card"><div class="row-between"><div><div class="name">' + STLABEL[st] + '</div>' +
+      '<div class="sub2">' + (p ? "رقم العملية <span class='num'>" + esc(p.reference) + "</span> · " + dstr(p.claimedAt) : "") + '</div></div>' + stTag(inst) + '</div>';
+    if (st === "claimed" || st === "pending") html += '<div class="note" style="margin-top:12px">' + esc(rec.name) + ' هو اللي بيأكد إنه استلم. لحد ما يأكد، الدفعة مستنية تأكيد ومابتتحسبش متأخرة عليك.</div>';
+    if (st === "confirmed") html += '<div class="note info" style="margin-top:12px">اتأكد الاستلام. القسط خلص.</div>';
+    if (st === "partial") html += '<div class="note warn" style="margin-top:12px">المستلم أكّد ' + money(inst.confirmedTotal) + ' ج.م من ' + money(inst.amount) + ' ج.م. الفرق ' + money(inst.amount - inst.confirmedTotal) + ' ج.م لسه عليك.</div>';
+    html += '</div>';
+    if (st === "confirmed" || st === "partial") html += '<a class="btn ghost" href="#/statement/' + c.id + '/' + S.meId + '">شوف كشف حسابي</a>';
+    return html + nav("");
+  }
+
+  html += '<div class="card"><div class="sub2">قسط الشهر ده بيروح لـ</div>' +
+    '<div class="row" style="border:0;padding-bottom:0"><div class="av">' + esc(rec.name.trim().charAt(0)) + '</div>' +
+    '<div class="grow"><div class="name">' + esc(rec.name) + '</div><div class="sub2">هو اللي بياخد الـ' + money(c.installment * c.membersCount) + ' النهاردة</div></div>' +
+    '<div style="text-align:left"><div class="big num" style="font-size:22px">' + money(inst.amount) + '</div><div class="tiny muted">ج.م</div></div></div>' +
+    '<div class="hr"></div><div class="row-between"><span class="sub2 num">مستحق ' + dstr(inst.dueDate) + '</span>' +
+    '<span class="sub2 num" style="color:' + (daysLeft(inst.dueDate) < 3 ? 'var(--orange)' : 'var(--muted)') + '">' + (daysLeft(inst.dueDate) >= 0 ? "فاضل " + daysLeft(inst.dueDate) + " يوم" : "متأخر " + daysAgo(inst.dueDate) + " يوم") + '</span></div></div>';
+
+  html += '<div class="ipay"><div class="lbl">' + ic("zap",14) + ' انستاباي ' + esc(rec.name.split(" ")[0]) + ' · هو اللي سجّله بنفسه</div>' +
+    '<div class="addr"><div class="val">' + esc(rec.instapay) + '</div>' +
+    '<button class="copy" data-act="copy" data-copy="' + esc(rec.instapay) + '">انسخ ' + ic("copy",15) + '</button></div>' +
+    '<div class="sub" style="margin-top:10px;font-size:12px;opacity:.85">أو على رقمه <span class="num">' + esc(rec.phone) + '</span> · التطبيق مابيتحققش من التحويل، المستلم هو اللي بيأكد.</div></div>';
+
+  html += '<div class="steps3"><div><b>1</b>انسخ العنوان</div><div><b>2</b>حوّل من تطبيق بنكك</div><div><b>3</b>ارجع سجّل رقم العملية</div></div>';
+
+  html += '<form class="card" data-act="claim" data-id="' + c.id + '" data-ins="' + inst.id + '">' +
+    '<div class="field"><label>رقم العملية من تطبيق بنكك (مطلوب)</label>' +
+    '<input class="input ltr" name="reference" placeholder="مثال: 4471829" maxlength="40" inputmode="numeric" autocomplete="off"></div>' +
+    '<div class="field"><label>صورة التحويل (اختياري)</label>' +
+    '<label class="input" style="display:flex;align-items:center;gap:8px;color:var(--muted);cursor:pointer">' + ic("upload",18) +
+    '<span id="proofName">ارفع صورة التحويل</span>' +
+    '<input type="file" name="proof" accept="image/*" style="display:none"></label></div>' +
+    '<div class="field"><label>ملاحظة (اختياري)</label><input class="input" name="note" placeholder="مثال: حوّلت من حساب والدي"></div>' +
+    '<button class="btn" type="submit">أنا حوّلت ' + money(inst.amount) + ' — سجّل الدفعة</button></form>';
+
+  html += '<div class="note">' + ic("info",16) + ' <span>' + esc(rec.name) + ' هو اللي بيأكد إنه استلم. لحد ما يأكد، الدفعة بتفضل «مستنية تأكيد» ومابتتحسبش متأخرة عليك.</span></div>';
+  return html + nav("");
+}
+
+/* ---------------------------- طابور التأكيد ---------------------------- */
+function viewConfirm(){
+  let html = backHeader("طابور التأكيد", "#/home");
+  const mine = [];
+  S.circles.forEach(c => c.payments.filter(p => p.receiverId === S.meId && p.status === "claimed").forEach(p => mine.push({c, p})));
+  const review = [];
+  S.circles.forEach(c => {
+    if (c.adminId !== S.meId) return;
+    c.payments.filter(p => p.status === "claimed" && daysAgo(p.claimedAt) >= 7).forEach(p => review.push({c, p}));
+  });
+  if (!mine.length && !review.length) {
+    return html + '<div class="card empty"><div style="display:flex;justify-content:center;color:var(--green)">' + ic("check",36) + '</div><p>مفيش تحويلات مستنية منك.</p></div>' + nav("");
+  }
+  mine.forEach(({c, p}) => {
+    const payer = memberById(c, p.payerId);
+    html += '<div class="card"><div class="row"><div class="av">' + esc(payer.name.trim().charAt(0)) + '</div>' +
+      '<div class="grow"><div class="name">' + esc(payer.name) + '</div><div class="sub2">' + dstr(p.claimedAt) + ' · رقم العملية <span class="num">' + esc(p.reference) + '</span></div></div>' +
+      '<div style="text-align:left"><div class="big num" style="font-size:19px">' + money(p.claimedAmount) + '</div><div class="tiny muted">ج.م</div></div></div>' +
+      (p.proof ? '<img class="thumb" src="' + p.proof + '" style="width:100%;height:150px;margin:8px 0" alt="صورة التحويل">' : '') +
+      (p.note ? '<div class="sub2" style="display:flex;gap:6px;align-items:center">' + ic("info",14) + ' ' + esc(p.note) + '</div>' : '') +
+      '<div style="margin-top:12px"><button class="btn" data-act="confirm" data-id="' + c.id + '" data-pid="' + p.id + '">استلمت</button></div>' +
+      '<div class="row-btns" style="margin-top:8px"><button class="btn light sm" style="flex:1;padding:11px" data-act="partial" data-id="' + c.id + '" data-pid="' + p.id + '">وصل مبلغ مختلف</button>' +
+      '<button class="btn light sm" style="flex:1;padding:11px" data-act="reject" data-id="' + c.id + '" data-pid="' + p.id + '">مش وصلت</button></div></div>';
+  });
+  if (review.length) {
+    html += '<div class="section-title"><h3>محتاجة مراجعة (أمين)</h3></div>';
+    review.forEach(({c, p}) => {
+      const payer = memberById(c, p.payerId);
+      html += '<div class="card"><div class="row-between"><div><div class="name">' + esc(payer.name) + ' · ' + money(p.claimedAmount) + ' ج.م</div>' +
+        '<div class="sub2">قال حوّل من ' + daysAgo(p.claimedAt) + ' يوم والمستلم ما ردش</div></div>' +
+        '<button class="btn sm" data-act="confirm-admin" data-id="' + c.id + '" data-pid="' + p.id + '">أكّد بدل المستلم</button></div></div>';
+    });
+  }
+  return html + nav("");
+}
+
+/* ---------------------------- كشف العضو ---------------------------- */
+function viewStatement(circleId, mid){
+  const c = circleById(circleId); if (!c) return viewHome();
+  const m = memberById(c, mid); if (!m) return viewCircle(circleId);
+  const t = totalsOf(c, mid);
+  const list = installmentsOf(c, mid);
+  let html = backHeader("كشف " + (m.id===S.meId ? "حسابي" : m.name), "#/circle/" + c.id);
+  html += '<div class="card"><div class="row-between"><div><div class="name">' + esc(m.name) + '</div>' +
+    '<div class="sub2 num" dir="ltr">' + esc(m.instapay) + '</div></div><div class="badge" style="background:var(--green-soft);color:var(--green)">دور ' + m.position + '</div></div>' +
+    '<div class="stats" style="background:#F6F1E7;margin-top:14px">' +
+      '<div class="stat" style="border-color:var(--line)"><b class="num" style="color:var(--green)">' + money(t.paid) + '</b><span>إجمالي دفع</span></div>' +
+      '<div class="stat" style="border-color:var(--line)"><b class="num" style="color:var(--green)">' + money(t.received) + '</b><span>إجمالي استلم</span></div>' +
+      '<div class="stat" style="border-color:var(--line)"><b class="num" style="color:' + (t.late?'var(--orange)':'var(--green)') + '">' + t.late + '</b><span>مرات تأخير</span></div>' +
+    '</div>' + (t.credit ? '<div class="note info" style="margin-top:12px">عندك رصيد ' + money(t.credit) + ' ج.م من زيادة تحويل — بيتحوّل للقسط اللي بعده بموافقتك.</div>' : '') + '</div>';
+
+  html += '<div class="card"><div class="section-title" style="margin:0 0 6px"><h3>الأقساط</h3><span class="tiny muted">' + list.length + ' قسط</span></div>' +
+    '<table class="tbl"><thead><tr><th>الشهر</th><th>المبلغ</th><th>الحالة</th><th>رقم العملية</th></tr></thead><tbody>';
+  list.forEach(i => {
+    const p = paymentOf(c, i.id);
+    html += '<tr><td>' + mstr(i.dueDate) + '</td><td class="num">' + money(i.amount) + '</td><td>' + stTag(i) + '</td>' +
+      '<td class="num">' + (p ? esc(p.reference) : "—") + '</td></tr>';
+  });
+  html += '</tbody></table></div>';
+
+  const recs = c.payments.filter(p => p.receiverId === mid && p.status === "confirmed");
+  html += '<div class="card"><div class="section-title" style="margin:0 0 6px"><h3>اللي استلمته</h3></div>' +
+    (recs.length ? recs.map(p => '<div class="row"><div class="grow"><div class="name">من ' + esc((memberById(c,p.payerId)||{}).name||"") + '</div>' +
+      '<div class="sub2">' + dstr(p.confirmedAt) + ' · رقم <span class="num">' + esc(p.reference) + '</span></div></div>' +
+      '<div class="num name">' + money(p.confirmedAmount) + '</div></div>').join("") : '<div class="sub2">لسه مفيش استلام.</div>') + '</div>';
+
+  html += '<div class="no-print"><button class="btn ghost" data-act="print">تصدير PDF / طباعة</button></div>';
+  return html + nav("");
+}
+
+/* ---------------------------- إنشاء جمعية ---------------------------- */
+let DRAFT = { step:1, installment:2000, members:8, orderMode:"manual", dueDay:25, period:"monthly", name:"" };
+function viewCreate(){
+  const total = DRAFT.installment * DRAFT.members;
+  let html = backHeader("جمعية جديدة", "#/home");
+  html += '<div class="steps3" style="margin:0 0 14px"><div><b style="background:' + (DRAFT.step>=1?'var(--green)':'#EFEADF') + ';color:' + (DRAFT.step>=1?'#fff':'#5d5a52') + '">1</b>الأرقام</div>' +
+    '<div><b style="background:' + (DRAFT.step>=2?'var(--green)':'#EFEADF') + ';color:' + (DRAFT.step>=2?'#fff':'#5d5a52') + '">2</b>الترتيب</div>' +
+    '<div><b style="background:' + (DRAFT.step>=3?'var(--green)':'#EFEADF') + ';color:' + (DRAFT.step>=3?'#fff':'#5d5a52') + '">3</b>المراجعة</div></div>';
+
+  if (DRAFT.step === 1) {
+    html += '<div class="card"><div class="row-between"><div class="name">القسط الشهري لكل عضو</div><div class="sub2">ج.م / شهر</div></div>' +
+      '<div class="field" style="margin-top:10px"><input class="input ltr big" name="installment" id="insInput" inputmode="numeric" value="' + DRAFT.installment + '"></div>' +
+      '<div class="choices">' + [1000,2000,5000].map(v => '<button class="choice ' + (DRAFT.installment===v?'on':'') + '" data-act="draft-ins" data-v="' + v + '">' + money(v) + '</button>').join("") + '</div></div>';
+    html += '<div class="card"><div class="row-between"><div class="name">عدد الأعضاء</div><div class="sub2">من 3 لـ 30</div></div>' +
+      '<div class="stepper" style="margin-top:12px"><button class="stepbtn" data-act="draft-members" data-v="-1">−</button>' +
+      '<div class="big num" style="font-size:30px">' + DRAFT.members + '</div>' +
+      '<button class="stepbtn" data-act="draft-members" data-v="1">+</button></div></div>';
+    html += '<div class="hero" style="margin-top:6px"><div style="text-align:left"><div class="sub">كل واحد بياخد في دوره</div>' +
+      '<div class="total num" id="totalOut">' + money(total) + '</div>' +
+      '<div class="sub num">' + DRAFT.members + ' أعضاء × ' + money(DRAFT.installment) + ' شهريًا · المدة ' + DRAFT.members + ' شهور</div></div></div>';
+    html += '<button class="btn" data-act="draft-next">التالي — الترتيب</button>';
+  }
+  if (DRAFT.step === 2) {
+    html += '<div class="card"><div class="name" style="margin-bottom:10px">ترتيب الاستلام</div>' +
+      '<div class="opt ' + (DRAFT.orderMode==='manual'?'on':'') + '" data-act="draft-order" data-v="manual"><div class="ico">☰</div><div class="grow"><div class="name">أنا أرتّب بنفسي</div><div class="sub2">تحدد مين ياخد الأول والتاني</div></div><div class="radio"></div></div>' +
+      '<div class="opt ' + (DRAFT.orderMode==='draw'?'on':'') + '" data-act="draft-order" data-v="draw"><div class="ico">🎲</div><div class="grow"><div class="name">قرعة</div><div class="sub2">التطبيق يسحب الترتيب قدام الكل</div></div><div class="radio"></div></div>' +
+      '<div class="opt ' + (DRAFT.orderMode==='agreed'?'on':'') + '" data-act="draft-order" data-v="agreed"><div class="ico">👥</div><div class="grow"><div class="name">بالاتفاق</div><div class="sub2">الأعضاء يتفقوا وإنت تأكد الترتيب</div></div><div class="radio"></div></div></div>';
+    html += '<div class="card"><div class="row-between"><div class="name">يوم الاستحقاق في الشهر</div><div class="sub2">1 – 28</div></div>' +
+      '<div class="field" style="margin-top:10px"><input class="input ltr" type="number" min="1" max="28" value="' + DRAFT.dueDay + '" data-act="draft-due"></div>' +
+      '<div class="sub2">التذكيرات: 3 أيام قبل، يوم الاستحقاق، ويومين بعده.</div></div>';
+    html += '<div class="row-btns"><button class="btn light" data-act="draft-back">السابق</button><button class="btn" data-act="draft-next">التالي — المراجعة</button></div>';
+  }
+  if (DRAFT.step === 3) {
+    html += '<div class="card"><div class="field"><label>اسم الجمعية</label><input class="input" id="circleName" placeholder="مثال: جمعية الشغل" value="' + esc(DRAFT.name) + '"></div>' +
+      '<div class="hr"></div>' +
+      '<div class="row-between"><span class="sub2">القسط</span><span class="name num">' + money(DRAFT.installment) + ' ج.م</span></div>' +
+      '<div class="row-between"><span class="sub2">عدد الأعضاء</span><span class="name num">' + DRAFT.members + '</span></div>' +
+      '<div class="row-between"><span class="sub2">المدة</span><span class="name num">' + DRAFT.members + ' شهور</span></div>' +
+      '<div class="row-between"><span class="sub2">يوم الاستحقاق</span><span class="name num">' + DRAFT.dueDay + '</span></div>' +
+      '<div class="row-between"><span class="sub2">الترتيب</span><span class="name">' + (DRAFT.orderMode==="manual"?"أنا أرتّب":DRAFT.orderMode==="draw"?"قرعة":"بالاتفاق") + '</span></div>' +
+      '<div class="hr"></div><div class="row-between"><span class="name">كل واحد بياخد</span><span class="big num" style="color:var(--green)">' + money(total) + '</span></div></div>';
+    html += '<div class="note info" style="margin-bottom:14px">الجمعية بتتعمل «مسودة». الترتيب بيتقفل أول ما تبدأ، وبعد كده أي تغيير محتاج موافقة كل الأعضاء.</div>';
+    html += '<div class="row-btns"><button class="btn light" data-act="draft-back">السابق</button><button class="btn" data-act="draft-create">اعمل الجمعية وابعت الدعوات</button></div>';
+  }
+  return html + nav("");
+}
+
+/* ---------------------------- الانضمام ---------------------------- */
+function viewJoin(){
+  let html = backHeader("عندك كود جمعية؟", "#/home");
+  html += '<div class="card"><div class="field"><label>كود الجمعية</label><input class="input ltr" id="joinCode" placeholder="DAWR24" style="text-transform:uppercase;letter-spacing:3px;text-align:center"></div>' +
+    '<button class="btn" data-act="join-lookup">دوّر على الجمعية</button></div>';
+  html += '<div class="note">العضو بيسجّل اسمه ورقمه وعنوان انستاباي مرة واحدة، والأمين بيوافق. مش بيشوف بيانات الجمعية غير بعد الموافقة.</div>';
+  return html + nav("");
+}
+function viewJoinForm(code){
+  const c = S.circles.find(x => (x.inviteCode||"").toUpperCase() === code.toUpperCase());
+  if (!c) return backHeader("كود مش موجود", "#/join") + '<div class="card empty">مفيش جمعية بالكود ده.</div>' + nav("");
+  let html = backHeader("انضمام لـ " + c.name, "#/join");
+  html += '<div class="card"><div class="row-between"><div><div class="name">' + esc(c.name) + '</div><div class="sub2">' + c.membersCount + ' عضو · قسط ' + money(c.installment) + ' ج.م</div></div>' +
+    '<div class="badge" style="background:var(--green-soft);color:var(--green)">كود ' + esc(c.inviteCode) + '</div></div></div>';
+  html += '<form class="card" data-act="join-submit" data-code="' + esc(code) + '">' +
+    '<div class="field"><label>اسمك</label><input class="input" name="name" required></div>' +
+    '<div class="field"><label>رقم الموبايل</label><input class="input ltr" name="phone" inputmode="numeric" required placeholder="01xxxxxxxxx"></div>' +
+    '<div class="field"><label>عنوان انستاباي (رقم أو IPA)</label><input class="input ltr" name="instapay" required placeholder="name@instapay أو 01xxxxxxxxx"></div>' +
+    '<button class="btn" type="submit">ابعت طلب الانضمام</button></form>';
+  html += '<div class="note">الأمين بيوافق، وبعدها بس بتشوف الجمعية. عنوان انستاباي بيتسجل مرة واحدة، وأي تغيير بيتسجل بتاريخه.</div>';
+  return html + nav("");
+}
+
+/* ---------------------------- الدفعات ---------------------------- */
+function viewPayments(){
+  let html = header("الدفعات", "كل أقساطك في كل جمعياتك");
+  let any = false;
+  S.circles.forEach(c => {
+    const list = installmentsOf(c, S.meId);
+    if (!list.length) return;
+    any = true;
+    html += '<div class="section-title"><h3>' + esc(c.name) + '</h3><a href="#/statement/' + c.id + '/' + S.meId + '">كشف ›</a></div>';
+    html += '<div class="card">';
+    list.forEach(i => {
+      const p = paymentOf(c, i.id);
+      const s = eff(i);
+      const actionable = s === "due" || s === "late";
+      html += '<div class="row"><div class="grow"><div class="name">' + mstr(i.dueDate) + '</div>' +
+        '<div class="sub2">' + (p ? "رقم <span class='num'>" + esc(p.reference) + "</span>" : (s==="late" ? "متأخر " + daysAgo(i.dueDate) + " يوم" : "مستحق " + dstr(i.dueDate))) + '</div></div>' +
+        '<div style="text-align:left;display:flex;align-items:center;gap:8px">' + stTag(i) +
+        (actionable ? '<a class="btn sm" href="#/pay/' + i.id + '">ادفع</a>' : '') + '</div></div>';
+    });
+    html += '</div>';
+  });
+  if (!any) html += '<div class="card empty">لسه مفيش أقساط.</div>';
+  return html + nav("payments");
+}
+
+/* ---------------------------- التنبيهات ---------------------------- */
+function viewNotifications(){
+  let html = header("التنبيهات", "التذكيرات وحاجات محتاجة منك");
+  let items = [];
+  S.circles.forEach(c => c.notifications.filter(n => n.toId === S.meId).forEach(n => items.push({c, n})));
+  items.sort((a,b) => new Date(b.n.at) - new Date(a.n.at));
+  if (!items.length) html += '<div class="card empty">مفيش تنبيهات.</div>';
+  items.forEach(({c, n}) => {
+    html += '<div class="card" style="' + (n.read?'':'border-right:4px solid var(--gold)') + '"><div class="name">' + esc(n.title) + '</div>' +
+      '<div class="sub2">' + esc(n.body) + '</div><div class="tiny muted" style="margin-top:6px">' + dstr(n.at) + '</div></div>';
+  });
+  const cur = myCircle();
+  html += '<div class="section-title"><h3>التذكير</h3></div>';
+  html += '<div class="card"><div class="sub2" style="margin-bottom:10px">التنبيهات جوه التطبيق مجانية. واتساب ممكن تفتحه إنت بمقاس واحد — من غير أي اشتراك مدفوع.</div>' +
+    '<button class="btn ghost" data-act="wa-remind" data-id="' + cur.id + '">فكّر على واتساب</button></div>';
+  return html + nav("notifications");
+}
+
+/* ---------------------------- حسابي ---------------------------- */
+function viewAccount(){
+  const c = myCircle(), m = meIn(c);
+  let html = header("حسابي", APP.name + " · " + APP.tagline);
+  html += demoBar();
+  html += '<div class="card"><div class="row"><div class="av" style="width:52px;height:52px;font-size:20px">' + esc(m.name.trim().charAt(0)) + '</div>' +
+    '<div class="grow"><div class="name">' + esc(m.name) + '</div><div class="sub2 num" dir="ltr">' + esc(m.phone) + '</div></div>' +
+    '<div class="badge" style="background:var(--green-soft);color:var(--green)">' + (m.role==="admin"?"أمين":"عضو") + '</div></div>' +
+    '<div class="hr"></div><form data-act="save-profile">' +
+    '<div class="field"><label>عنوان انستاباي</label><input class="input ltr" name="instapay" value="' + esc(m.instapay) + '"></div>' +
+    '<div class="sub2" style="margin-bottom:10px">ده العنوان اللي الأعضاء بيحوّلوا عليه في شهرك. أي تغيير بيتسجل بتاريخه، واللي حوّل على العنوان القديم بيتنبّه.</div>' +
+    '<button class="btn ghost" type="submit">احفظ العنوان</button></form></div>';
+
+  html += '<div class="card"><div class="section-title" style="margin:0 0 8px"><h3>التطبيق ده إيه</h3></div>' +
+    '<div class="sub2">دفتر للجمعية: مين في الدور، مين حوّل، مين استلم. مفيش محفظة، مفيش رسوم، مفيش غرامات، ومفيش فلوس بتعدي من التطبيق. التحويل بيحصل على انستاباي بين الأعضاء، والتطبيق بيسجّل ويطابق بس.</div>' +
+    '<div class="hr"></div><div class="sub2">وضع تجريبي: البيانات محفوظة على الجهاز ده بس، ومفيش حسابات حقيقية ولا سيرفر.</div></div>';
+
+  html += '<div class="card"><div class="section-title" style="margin:0 0 8px"><h3>تحكم النسخة التجريبية</h3></div>' +
+    '<div class="row-btns" style="flex-wrap:wrap"><button class="btn sm light" data-act="switch-user">بدّل الشخصية</button>' +
+    '<button class="btn sm light" data-act="reset">رجّع البيانات التجريبية</button>' +
+    '<a class="btn sm light" href="#/join">انضم بكود</a></div></div>';
+  return html + nav("account");
+}
+
+/* ---------------------------- الإغلاق والمحضر ---------------------------- */
+function viewClose(id){
+  const c = circleById(id); if (!c) return viewHome();
+  let html = backHeader("إغلاق الجمعية", "#/circle/" + c.id);
+  html += '<div class="card"><div class="section-title" style="margin:0 0 8px"><h3>مراجعة قبل المحضر</h3></div>' +
+    '<table class="tbl"><thead><tr><th>العضو</th><th>دفع</th><th>استلم</th><th>متبقي</th></tr></thead><tbody>';
+  c.members.slice().sort((a,b)=>a.position-b.position).forEach(m => {
+    const t = totalsOf(c, m.id);
+    const remaining = c.installment * Math.max(c.rounds.length - m.position, 0);
+    html += '<tr><td>' + esc(m.name) + '</td><td class="num">' + money(t.paid) + '</td><td class="num">' + money(t.received) + '</td><td class="num">' + money(remaining) + '</td></tr>';
+  });
+  html += '</tbody></table></div>';
+  const open = c.payments.filter(p => p.status === "claimed");
+  html += '<div class="card"><div class="name">' + (open.length ? open.length + " تحويل لسه معلّق" : "مفيش معلّقات") + '</div>' +
+    '<div class="sub2">' + (open.length ? "أي تحويل مااتأكدش بيتكتب في المحضر بالنص: حد قال حوّل، ومحدش أكد. مفيش حاجة بتتمسح." : "كل التحويلات اتأكدت أو اتسجلت.") + '</div></div>';
+  html += '<div class="note warn" style="margin-bottom:14px">الإغلاق بموافقة كل الأعضاء. الجمعية المقفولة بتفتح تاني في 30 يوم لو اتقفلت بالغلط.</div>';
+  if (c.status === "completed") {
+    html += '<div class="card"><div class="name">الجمعية مقفولة</div><div class="sub2">محضر الإغلاق جاهز للطباعة.</div></div>' +
+      '<div class="row-btns"><button class="btn" data-act="print">طباعة المحضر</button>' +
+      '<button class="btn light" data-act="reopen" data-id="' + c.id + '">إعادة فتح</button></div>';
+  } else {
+    html += '<button class="btn" data-act="close-circle" data-id="' + c.id + '">اقفل الجمعية واطلع المحضر</button>';
+  }
+  return html + nav("");
+}
+
+/* ============================ التوجيه ============================ */
+function route(){
+  const h = (location.hash || "#/home").replace(/^#\/?/, "");
+  const p = h.split("/").filter(Boolean);
+  const view = p[0] || "home";
+  let html = "";
+  if (view === "home") html = viewHome();
+  else if (view === "circle") html = viewCircle(p[1]);
+  else if (view === "pay") html = viewPay(p[1]);
+  else if (view === "confirm") html = viewConfirm();
+  else if (view === "statement") html = viewStatement(p[1], p[2] || S.meId);
+  else if (view === "create") html = viewCreate();
+  else if (view === "join") html = p[1] ? viewJoinForm(decodeURIComponent(p[1])) : viewJoin();
+  else if (view === "payments") html = viewPayments();
+  else if (view === "notifications") html = viewNotifications();
+  else if (view === "account") html = viewAccount();
+  else if (view === "close") html = viewClose(p[1]);
+  else html = viewHome();
+  document.getElementById("app").innerHTML = '<div class="wrap">' + html + '</div>';
+  window.scrollTo(0,0);
+}
+
+/* ============================ الأحداث ============================ */
+document.addEventListener("click", function(ev){
+  const sheetBg = ev.target.closest('[data-act="close-sheet"]');
+  if (sheetBg && !ev.target.closest("[data-stop]")) { closeSheet(); return; }
+  const el = ev.target.closest("[data-act]");
+  if (!el) return;
+  const act = el.getAttribute("data-act");
+  const id = el.getAttribute("data-id");
+  const c = id ? circleById(id) : myCircle();
+  const d = el.dataset;
+
+  switch(act){
+    case "close-sheet": closeSheet(); break;
+    case "copy": copyText(el.getAttribute("data-copy"), "اتنسخ — افتح تطبيق بنكك وحوّل"); break;
+    case "tab": S.view[id] = { tab: d.tab }; save(); route(); break;
+    case "print": window.print(); break;
+    case "switch-user": openSwitch(); break;
+    case "switch-to": {
+      S.meId = d.mid; save(); closeSheet();
+      if (d.goto) location.hash = d.goto;
+      route(); toast("إنت دلوقتي: " + (memberById(myCircle(), d.mid)||{}).name); break;
+    }
+    case "reset":
+      openSheet('<h3>ترجّع البيانات التجريبية؟</h3><p class="sub2">كل اللي عملته في النسخة التجريبية هيتمسح، وترجع الجمعية زي الأول.</p>' +
+        '<div class="row-btns" style="margin-top:14px"><button class="btn light" data-act="close-sheet">إلغاء</button>' +
+        '<button class="btn danger" data-act="reset-yes">امسح وارجّع</button></div>'); break;
+    case "reset-yes": localStorage.removeItem(APP.store); S = seed(); save(); closeSheet(); location.hash = "#/home"; route(); toast("رجعت البيانات التجريبية"); break;
+
+    /* --- دفع --- */
+    case "confirm": {
+      const pay = c.payments.find(p => p.id === d.pid);
+      const full = confirmPayment(c, pay);
+      route(); toast(full ? "اتأكد الاستلام — القسط بقى مدفوع" : "اتسجل مبلغ أقل — الفرق لسه على العضو"); break;
+    }
+    case "confirm-admin": {
+      const pay = c.payments.find(p => p.id === d.pid);
+      confirmPayment(c, pay); route(); toast("الأمين أكّد بدل المستلم بعد 7 أيام"); break;
+    }
+    case "partial":
+      openSheet('<h3>وصل مبلغ مختلف</h3><p class="sub2">اكتب المبلغ اللي وصل فعلاً. الفرق بيفضل مستحق على القسط، ومفيش رقم بيتمسح.</p>' +
+        '<div class="field" style="margin-top:12px"><label>المبلغ اللي وصل</label><input class="input ltr" id="partAmt" inputmode="numeric" placeholder="1500"></div>' +
+        '<div class="row-btns"><button class="btn light" data-act="close-sheet">إلغاء</button>' +
+        '<button class="btn" data-act="partial-yes" data-id="' + id + '" data-pid="' + d.pid + '">سجّل المبلغ</button></div>'); break;
+    case "partial-yes": {
+      const amt = Number((document.getElementById("partAmt")||{}).value || 0);
+      if (!amt) { toast("اكتب المبلغ اللي وصل"); break; }
+      const pay = c.payments.find(p => p.id === d.pid);
+      confirmPayment(c, pay, amt); closeSheet(); route();
+      toast("اتسجل " + money(amt) + " ج.م — الفرق " + money(Math.max(pay.claimedAmount - amt, 0)) + " ج.م لسه على القسط"); break;
+    }
+    case "reject": {
+      const pay = c.payments.find(p => p.id === d.pid);
+      rejectPayment(c, pay); route(); toast("اتسجل «مش وصلت» — العضو هيتنبّه"); break;
+    }
+
+    /* --- إدارة --- */
+    case "remind": remindMember(c, d.mid); route(); break;
+    case "suspend": {
+      const m = memberById(c, d.mid);
+      if (m.suspended) { m.suspended = false; m.suspendReason = ""; audit(c, "إلغاء تعليق الدور", m.name); save(); route(); toast("اتلغى تعليق الدور"); break; }
+      openSheet('<h3>تعليق استلام ' + esc(m.name) + '</h3><p class="sub2">ده العقاب الحقيقي في الجمعيات: ماياخدش دوره لحد ما يسدد. القرار بيتسجل بسبب مكتوب وصاحبه بيتنبّه.</p>' +
+        '<div class="field" style="margin-top:12px"><label>السبب</label><input class="input" id="susReason" placeholder="متأخر من نوفمبر"></div>' +
+        '<div class="row-btns"><button class="btn light" data-act="close-sheet">إلغاء</button>' +
+        '<button class="btn danger" data-act="suspend-yes" data-id="' + id + '" data-mid="' + d.mid + '">علّق الدور</button></div>'); break;
+    }
+    case "suspend-yes": {
+      const r = (document.getElementById("susReason")||{}).value;
+      suspendTurn(c, d.mid, r); closeSheet(); route(); toast("اتعلّق الدور واتسجل السبب"); break;
+    }
+    case "add-member":
+      openSheet('<h3>إضافة عضو بالرقم</h3>' +
+        '<div class="field"><label>الاسم</label><input class="input" id="amName" placeholder="اسم العضو"></div>' +
+        '<div class="field"><label>الموبايل</label><input class="input ltr" id="amPhone" inputmode="numeric" placeholder="01xxxxxxxxx"></div>' +
+        '<div class="field"><label>عنوان انستاباي</label><input class="input ltr" id="amIpa" placeholder="name@instapay أو 01xxxxxxxxx"></div>' +
+        '<div class="row-btns"><button class="btn light" data-act="close-sheet">إلغاء</button>' +
+        '<button class="btn" data-act="add-member-yes" data-id="' + id + '">ضيف العضو</button></div>'); break;
+    case "add-member-yes": {
+      const nm = (document.getElementById("amName")||{}).value, ph = (document.getElementById("amPhone")||{}).value, ip = (document.getElementById("amIpa")||{}).value;
+      if (!nm || !ph || !ip) { toast("لازم الاسم والرقم وعنوان انستاباي"); break; }
+      c.members.push({ id: uid("mem"), name: nm, phone: ph, instapay: ip, kind: ip.indexOf("@")>0?"ipa":"phone", role:"member", position: c.members.length+1, status:"active", lateness:0, credit:0, joinedAt: iso(new Date()) });
+      c.membersCount = c.members.length;
+      audit(c, "إضافة عضو", nm); save(); closeSheet(); route(); toast("اتضاف " + nm); break;
+    }
+    case "invite": {
+      const link = location.origin + location.pathname + "#/join/" + c.inviteCode;
+      openSheet('<h3>دعوة الأعضاء</h3><p class="sub2">ابعت الكود أو اللينك. العضو بيسجّل بياناته، وإنت بتوافق.</p>' +
+        '<div class="card" style="box-shadow:none;border:1.5px solid var(--line);text-align:center;margin-top:12px"><div class="tiny muted">كود الجمعية</div><div class="big num" style="letter-spacing:6px;color:var(--green)">' + esc(c.inviteCode) + '</div></div>' +
+        '<div class="row-btns"><button class="btn light" data-act="copy" data-copy="' + esc(c.inviteCode) + '">انسخ الكود</button>' +
+        '<button class="btn" data-act="copy" data-copy="' + esc(link) + '">انسخ اللينك</button></div>'); break;
+    }
+    case "order":
+      openSheet('<h3>تغيير الترتيب</h3><p class="sub2">' + (receivedCount(c) ? "بعد أول استلام أي تغيير محتاج موافقة كل الأعضاء، وأي اعتراض بيوقفه." : "لسه مفيش استلام — الأمين يقدر يرتّب لوحده.") + '</p>' +
+        '<div class="row-btns" style="margin-top:12px"><div class="field grow"><label>من دور</label><input class="input ltr" id="ordFrom" type="number" min="1" max="' + c.membersCount + '" value="4"></div>' +
+        '<div class="field grow"><label>لدور</label><input class="input ltr" id="ordTo" type="number" min="1" max="' + c.membersCount + '" value="6"></div></div>' +
+        '<div class="row-btns"><button class="btn light" data-act="close-sheet">إلغاء</button>' +
+        '<button class="btn" data-act="order-yes" data-id="' + id + '">طلب التغيير</button></div>'); break;
+    case "order-yes": {
+      const f = Number((document.getElementById("ordFrom")||{}).value), t = Number((document.getElementById("ordTo")||{}).value);
+      const res = requestOrderChange(c, f, t); closeSheet(); route();
+      toast(res === "done" ? "اتغيّر الترتيب (قبل أول استلام)" : "اتعمل طلب — محتاج موافقة كل الأعضاء"); break;
+    }
+    case "approve-join": {
+      const j = c.joinRequests.find(x => x.id === d.jid);
+      c.members.push({ id: uid("mem"), name: j.name, phone: j.phone, instapay: j.instapay, kind: j.instapay.indexOf("@")>0?"ipa":"phone", role:"member", position: c.members.length+1, status:"active", lateness:0, credit:0, joinedAt: iso(new Date()) });
+      c.joinRequests = c.joinRequests.filter(x => x.id !== d.jid);
+      c.membersCount = c.members.length;
+      audit(c, "موافقة على عضو", j.name); save(); route(); toast("اتقبل " + j.name + " في آخر الترتيب"); break;
+    }
+    case "reject-join":
+      c.joinRequests = c.joinRequests.filter(x => x.id !== d.jid);
+      audit(c, "رفض طلب انضمام", ""); save(); route(); toast("اترفض الطلب"); break;
+    case "start-circle": startCircle(c); route(); toast("بدأت الجمعية — اتولدت " + c.rounds.length + " أدوار"); break;
+    case "close-circle": closeCircle(c); route(); toast("اتقفلت — المحضر جاهز للطباعة"); break;
+    case "reopen": reopenCircle(c); route(); toast("اتفتحت تاني"); break;
+
+    /* --- إنشاء --- */
+    case "draft-ins": DRAFT.installment = Number(d.v); route(); break;
+    case "draft-members": {
+      const v = Number(d.v); DRAFT.members = Math.min(30, Math.max(3, DRAFT.members + v)); route(); break;
+    }
+    case "draft-order": DRAFT.orderMode = d.v; route(); break;
+    case "draft-next": if (DRAFT.step < 3) DRAFT.step++; route(); break;
+    case "draft-back": if (DRAFT.step > 1) DRAFT.step--; route(); break;
+    case "draft-create": {
+      const nm = (document.getElementById("circleName")||{}).value || "جمعية جديدة";
+      const code = (Math.random().toString(36).slice(2,6) + Math.floor(Math.random()*90+10)).toUpperCase();
+      const m = meIn(myCircle());
+      const circle = {
+        id: uid("c"), name: nm, adminId: m.id, installment: DRAFT.installment, membersCount: 1,
+        period: DRAFT.period, dueDay: DRAFT.dueDay, startDate: iso(new Date()), orderMode: DRAFT.orderMode,
+        inviteCode: code, status: "draft", createdAt: iso(new Date()),
+        members: [{ id: m.id, name: m.name, phone: m.phone, instapay: m.instapay, kind: m.kind, role: "admin", position: 1, status: "active", lateness:0, credit:0, joinedAt: iso(new Date()) }],
+        rounds: [], installments: [], payments: [], events: [], notifications: [], audit: [], reminders: [], orderRequests: [], joinRequests: []
+      };
+      circle.audit.push({ at: new Date().toISOString(), actorId: S.meId, action: "إنشاء جمعية", detail: nm });
+      S.circles.push(circle); save();
+      DRAFT = { step:1, installment:2000, members:8, orderMode:"manual", dueDay:25, period:"monthly", name:"" };
+      location.hash = "#/circle/" + circle.id; route();
+      toast("اتعملت — ابعت الكود " + code + " للأعضاء"); break;
+    }
+
+    /* --- انضمام --- */
+    case "join-lookup": {
+      const code = (document.getElementById("joinCode")||{}).value || "";
+      location.hash = "#/join/" + encodeURIComponent(code.trim()); break;
+    }
+
+    /* --- حسابي --- */
+    case "wa-remind": {
+      const inst = myDueInstallment(c);
+      const txt = "تذكير بقسط " + (inst ? MONTHS[new Date(inst.dueDate).getMonth()] : "") + ": " + money(inst?inst.amount:c.installment) + " ج.م" +
+        (inst ? " مستحق " + dstr(inst.dueDate) : "") + ". حوّل على انستاباي وسجّل رقم العملية في التطبيق.";
+      window.open("https://wa.me/?text=" + encodeURIComponent(txt), "_blank");
+      break;
+    }
+  }
+});
+
+function openSwitch(){
+  const c = myCircle();
+  openSheet('<h3>بدّل الشخصية (تجربة)</h3><p class="sub2">عشان تشوف الطرفين: العضو اللي بيحوّل، والمستلم اللي بيأكد. في النسخة الحقيقية كل واحد بيدخل بحسابه.</p>' +
+    c.members.map(m => '<div class="row" data-act="switch-to" data-mid="' + m.id + '" style="cursor:pointer">' +
+      '<div class="av">' + esc(m.name.trim().charAt(0)) + '</div><div class="grow"><div class="name">' + esc(m.name) + (m.id===S.meId?' · إنت':'') + '</div>' +
+      '<div class="sub2">دور ' + m.position + (m.role==="admin"?" · أمين":"") + '</div></div>' +
+      (m.id===S.meId?'<span style="color:var(--green)">✓</span>':'<span style="color:var(--muted)">›</span>') + '</div>').join(""));
+}
+
+/* نماذج */
+document.addEventListener("submit", function(ev){
+  const f = ev.target.closest("form[data-act]");
+  if (!f) return;
+  ev.preventDefault();
+  const act = f.getAttribute("data-act");
+  const fd = new FormData(f);
+  if (act === "claim") {
+    const c = circleById(f.getAttribute("data-id"));
+    const inst = c.installments.find(i => i.id === f.getAttribute("data-ins"));
+    const ref = (fd.get("reference")||"").toString();
+    const note = (fd.get("note")||"").toString();
+    const file = f.querySelector('input[type="file"]');
+    const go = (proof) => {
+      if (!claimPayment(c, inst, ref, note, proof)) return;
+      const rec = memberById(c, inst.receiverId);
+      location.hash = "#/circle/" + c.id; route();
+      openSheet('<h3>اتسجلت ✓</h3><p class="sub2">الدفعة بقت «مستنية تأكيد». ' + esc(rec.name) + ' هو اللي بيأكد إنه استلم — لحد ما يأكد مابتتحسبش متأخرة عليك.</p>' +
+        '<div class="row-btns" style="margin-top:14px"><button class="btn light" data-act="close-sheet">تمام</button>' +
+        '<button class="btn" data-act="switch-to" data-mid="' + rec.id + '" data-goto="#/confirm">شوف كأنك ' + esc(rec.name.split(" ")[0]) + '</button></div>');
+    };
+    if (file && file.files && file.files[0]) {
+      const fr = new FileReader();
+      fr.onload = () => { compress(fr.result, go); };
+      fr.readAsDataURL(file.files[0]);
+    } else go(null);
+  }
+  if (act === "join-submit") {
+    const code = f.getAttribute("data-code");
+    const c = S.circles.find(x => (x.inviteCode||"").toUpperCase() === code.toUpperCase());
+    if (!c) return;
+    c.joinRequests.push({ id: uid("j"), name: fd.get("name"), phone: fd.get("phone"), instapay: fd.get("instapay"), at: new Date().toISOString() });
+    notify(c, c.adminId, "طلب انضمام جديد", fd.get("name") + " عايز ينضم للجمعية");
+    save(); location.hash = "#/home"; route(); toast("طلبك اتبعت — مستني موافقة الأمين");
+  }
+  if (act === "save-profile") {
+    const c = myCircle(), m = meIn(c);
+    const v = (fd.get("instapay")||"").toString().trim();
+    if (!v) { toast("اكتب عنوان انستاباي"); return; }
+    if (v !== m.instapay) {
+      m.instapayOld = m.instapay; m.instapay = v; m.kind = v.indexOf("@") > 0 ? "ipa" : "phone";
+      m.addressUpdatedAt = new Date().toISOString();
+      audit(c, "تغيير عنوان انستاباي", v);
+      toast("اتحفظ — أي حد حوّل على العنوان القديم هيتنبّه");
+    } else toast("مفيش تغيير");
+    save(); route();
+  }
+});
+document.addEventListener("input", function(ev){
+  const t = ev.target;
+  if (t.id === "insInput") {
+    const v = Number(t.value) || 0;
+    DRAFT.installment = v;
+    const out = document.getElementById("totalOut");
+    if (out) out.textContent = money(v * DRAFT.members);
+    document.querySelectorAll(".choice").forEach(b => b.classList.toggle("on", Number(b.getAttribute("data-v")) === v));
+  }
+  if (t.getAttribute("data-act") === "draft-due") {
+    DRAFT.dueDay = Math.min(28, Math.max(1, Number(t.value) || 25));
+  }
+});
+
+/* صور التحويل: تصغير قبل التخزين */
+function compress(dataUrl, cb){
+  const img = new Image();
+  img.onload = function(){
+    try{
+      const max = 900, sc = Math.min(1, max / Math.max(img.width, img.height));
+      const cv = document.createElement("canvas");
+      cv.width = Math.round(img.width * sc); cv.height = Math.round(img.height * sc);
+      cv.getContext("2d").drawImage(img, 0, 0, cv.width, cv.height);
+      cb(cv.toDataURL("image/jpeg", 0.6));
+    }catch(e){ cb(null); }
+  };
+  img.onerror = () => cb(null);
+  img.src = dataUrl;
+}
+
+/* ============================ البداية ============================ */
+load();
+if (!location.hash) location.hash = "#/home";
+window.addEventListener("hashchange", route);
+route();
+</script>
+</body>
+</html>

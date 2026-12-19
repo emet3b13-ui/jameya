@@ -1,0 +1,2360 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0B5C4B">
+<link rel="manifest" href="./manifest.json">
+<link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
+<link rel="apple-touch-icon" href="./apple-touch-icon.png">
+<title>دفتر الجمعية</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Kufi+Arabic:wght@500;700;800&family=Noto+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --green:#0B5C4B; --green-d:#073E33; --green-soft:#E4EFEA;
+  --cream:#F6F1E7; --card:#FFFFFF; --gold:#F2C14E; --gold-soft:#FBEFD2;
+  --orange:#B04A22; --orange-soft:#F7E4DA;
+  --ink:#12211D; --muted:#6B7A75; --line:#E9E0D0; --shadow:0 6px 24px rgba(7,62,51,.07);
+  --r:20px;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0}
+body{
+  background:#F1E9D9; color:var(--ink);
+  font-family:'Noto Sans Arabic',system-ui,-apple-system,'Segoe UI',Tahoma,sans-serif;
+  font-size:15px; line-height:1.6;
+}
+h1,h2,h3,h4,.kufi{font-family:'Noto Kufi Arabic','Noto Sans Arabic',system-ui,sans-serif;margin:0}
+a{color:inherit;text-decoration:none}
+button{font-family:inherit;font-size:inherit;cursor:pointer;border:0;background:none;color:inherit}
+input,select,textarea{font-family:inherit;font-size:16px;color:var(--ink)}
+.num{direction:ltr;unicode-bidi:isolate;font-variant-numeric:tabular-nums}
+.wrap{max-width:440px;margin:0 auto;padding:0 16px calc(104px + env(safe-area-inset-bottom, 0px));min-height:100vh}
+/* header */
+.top{display:flex;align-items:center;justify-content:space-between;padding:14px 0 10px;gap:10px}
+.brand{display:flex;align-items:center;gap:10px;min-width:0;flex:1}
+.logo{width:44px;height:44px;border-radius:50%;background:var(--green);color:#fff;display:grid;place-items:center;font-family:'Noto Kufi Arabic';font-weight:800;font-size:19px}
+.brand-name{font-family:'Noto Kufi Arabic';font-weight:700;font-size:19px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.3}
+.brand-sub{font-size:11px;color:var(--muted);margin-top:-3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.iconbtn{width:42px;height:42px;border-radius:50%;background:#fff;display:grid;place-items:center;box-shadow:var(--shadow);position:relative;border:1px solid var(--line)}
+.dot{position:absolute;top:9px;left:9px;width:8px;height:8px;border-radius:50%;background:var(--orange);border:2px solid #fff}
+.back{display:flex;align-items:center;gap:8px;padding:12px 0 6px;color:var(--ink)}
+.back .arrow{width:38px;height:38px;border-radius:50%;background:#fff;display:grid;place-items:center;box-shadow:var(--shadow);font-size:18px;border:1px solid var(--line)}
+/* cards */
+.card{background:#fff;border-radius:20px;padding:16px;box-shadow:0 5px 18px rgba(7,62,51,.08);border:1px solid #EBE0CA;margin-bottom:14px}
+.hero{background:var(--green);color:#fff;border-radius:26px;padding:20px;box-shadow:0 10px 30px rgba(11,92,75,.22);margin-bottom:14px;position:relative;overflow:hidden}
+.hero:before{content:"";position:absolute;width:220px;height:220px;border-radius:50%;background:rgba(255,255,255,.05);top:-90px;left:-60px}
+.hero .row1{display:flex;justify-content:space-between;align-items:flex-start;position:relative}
+.pill{font-size:11px;padding:5px 11px;border-radius:999px;background:rgba(255,255,255,.16);color:#fff;font-weight:600}
+.pill.gold{background:var(--gold);color:#3b2c05}
+.hero h2{font-size:19px;font-weight:700}
+.hero .total{font-family:'Noto Kufi Arabic';font-weight:800;font-size:40px;line-height:1.1;margin:8px 0 2px}
+.hero .sub{font-size:12.5px;opacity:.85}
+.stats{display:flex;background:rgba(255,255,255,.1);border-radius:16px;margin-top:16px;position:relative}
+.stat{flex:1;text-align:center;padding:10px 4px;border-inline-start:1px solid rgba(255,255,255,.16)}
+.stat:first-child{border:0}
+.stat b{display:block;font-family:'Noto Kufi Arabic';font-size:18px;font-weight:700}
+.stat span{font-size:11px;opacity:.8}
+.progress{height:8px;border-radius:999px;background:rgba(255,255,255,.2);margin-top:16px;direction:rtl;overflow:hidden;position:relative}
+.progress i{display:block;height:100%;background:var(--gold);border-radius:999px}
+.plabels{display:flex;justify-content:space-between;font-size:11.5px;opacity:.85;margin-top:8px}
+.row-between{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.section-title{display:flex;align-items:center;justify-content:space-between;margin:18px 2px 10px}
+.section-title h3{font-size:16px;font-weight:700}
+.section-title a{font-size:12.5px;color:var(--green);font-weight:600}
+.muted{color:var(--muted)}
+.small{font-size:12.5px}
+.tiny{font-size:11px}
+/* buttons */
+.btn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;background:var(--green);color:#fff;border-radius:16px;padding:14px;font-weight:700;font-size:15px}
+.btn:active{transform:scale(.995)}
+.btn.ghost{background:#fff;color:var(--green);border:1.5px solid var(--green)}
+.btn.gold{background:var(--gold);color:#3b2c05}
+.btn.danger{background:var(--orange)}
+.btn.sm{padding:9px 14px;border-radius:12px;font-size:13px;width:auto}
+.btn.light{background:var(--green-soft);color:var(--green)}
+.btn[disabled]{opacity:.5}
+.row-btns{display:flex;gap:8px}
+/* chips */
+.chips{display:flex;gap:8px;flex-wrap:wrap}
+.chip{font-size:12px;padding:6px 12px;border-radius:999px;font-weight:600;white-space:nowrap}
+.chip.paid{background:var(--green-soft);color:var(--green)}
+.chip.wait{background:var(--gold-soft);color:#7a5a06}
+.chip.late{background:var(--orange-soft);color:var(--orange)}
+.chip.due{background:#EFEADF;color:#5d5a52}
+.chip.grey{background:#EFEADF;color:#5d5a52}
+/* turn bar */
+.turns{display:flex;gap:0;overflow-x:auto;padding:6px 2px 2px;scrollbar-width:none}
+.turns::-webkit-scrollbar{display:none}
+.turn{flex:0 0 66px;text-align:center;position:relative}
+.turn .line{position:absolute;top:22px;right:0;left:0;height:2px;background:var(--line)}
+.turn .bub{width:44px;height:44px;border-radius:50%;margin:0 auto;display:grid;place-items:center;position:relative;z-index:1;background:#fff;border:2px solid var(--line);font-weight:700;font-size:15px;color:var(--muted)}
+.turn.done .bub{background:var(--green);border-color:var(--green);color:#fff}
+.turn.now .bub{background:var(--gold);border-color:var(--gold);color:#3b2c05;box-shadow:0 0 0 5px rgba(242,193,78,.25)}
+.turn.me .bub{outline:2px dashed var(--green);outline-offset:2px}
+.turn .nm{font-size:11.5px;margin-top:6px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.turn .mo{font-size:10.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.turn.now .mo{color:#8a6a08;font-weight:700}
+/* list rows */
+.row{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}
+.row:last-child{border-bottom:0}
+.av{width:40px;height:40px;border-radius:50%;background:var(--green-soft);color:var(--green);display:grid;place-items:center;font-weight:700;flex:0 0 auto}
+.grow{flex:1;min-width:0}
+.name{font-weight:600;font-size:14.5px}
+.sub2{font-size:12px;color:var(--muted)}
+.badge{font-size:11px;padding:3px 9px;border-radius:999px;font-weight:600}
+/* forms */
+.field{margin-bottom:12px}
+.field label{display:block;font-size:12.5px;color:var(--muted);margin-bottom:6px;font-weight:600}
+.input{width:100%;background:#fff;border:1.5px solid var(--line);border-radius:14px;padding:13px 14px;outline:none}
+.input:focus{border-color:var(--green)}
+.input.ltr{direction:ltr;text-align:left;font-family:ui-monospace,monospace}
+.stepper{display:flex;align-items:center;justify-content:space-between;gap:14px}
+.stepbtn{width:44px;height:44px;border-radius:50%;border:1.5px solid var(--line);display:grid;place-items:center;font-size:20px;font-weight:700;color:var(--green);background:#fff}
+.choices{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+.choice{border:1.5px solid var(--line);border-radius:14px;padding:11px 6px;text-align:center;font-weight:600;font-size:13.5px;background:#fff}
+.choice.on{border-color:var(--green);background:var(--green-soft);color:var(--green)}
+.opt{display:flex;align-items:center;gap:12px;padding:14px;border:1.5px solid var(--line);border-radius:16px;margin-bottom:10px;background:#fff}
+.opt.on{border-color:var(--green);background:var(--green-soft)}
+.opt .ico{width:38px;height:38px;border-radius:12px;background:var(--green-soft);display:grid;place-items:center;color:var(--green);flex:0 0 auto}
+.opt.on .ico{background:#fff}
+.radio{width:20px;height:20px;border-radius:50%;border:2px solid #C9C2B3;flex:0 0 auto}
+.opt.on .radio{border-color:var(--green);background:radial-gradient(circle,var(--green) 0 45%,#fff 50%)}
+/* instapay card */
+.ipay{background:var(--green);color:#fff;border-radius:22px;padding:18px;margin-bottom:14px}
+.ipay .lbl{font-size:12px;opacity:.85;display:flex;align-items:center;gap:6px}
+.ipay .addr{display:flex;gap:10px;margin-top:12px;align-items:stretch}
+.ipay .val{flex:1;min-width:0;background:rgba(255,255,255,.12);border-radius:14px;padding:13px 14px;font-family:ui-monospace,monospace;font-size:14.5px;direction:ltr;text-align:left;line-height:1.45;word-break:normal;overflow-wrap:normal}
+.ap{white-space:nowrap;direction:ltr;unicode-bidi:isolate}
+.ipay .copy{background:#fff;color:var(--green);border-radius:14px;padding:0 14px;font-weight:700;font-size:13px;display:flex;align-items:center;justify-content:center;gap:6px;white-space:nowrap}
+.row-btns .btn{flex:1}
+.steps3{display:flex;gap:6px;justify-content:space-between;margin:16px 0 6px}
+.steps3 div{flex:1;text-align:center;font-size:10.5px;color:var(--muted);line-height:1.35}
+.steps3 b{display:block;width:24px;height:24px;border-radius:50%;background:#EFEADF;color:#5d5a52;margin:0 auto 4px;font-size:11px;line-height:24px}
+.note{background:var(--gold-soft);border-radius:14px;padding:12px 14px;font-size:12.5px;color:#6b5206;display:flex;gap:8px;line-height:1.55}
+.note.warn{background:var(--orange-soft);color:#7d3418}
+.note.info{background:var(--green-soft);color:#0a4a3d}
+/* tabs */
+.tabs{display:flex;gap:6px;background:#EDE7DA;border-radius:14px;padding:4px;margin-bottom:12px}
+.tabs button{flex:1;padding:9px;border-radius:11px;font-size:13px;font-weight:600;color:#5d5a52}
+.tabs button.on{background:#fff;color:var(--green);box-shadow:0 2px 8px rgba(0,0,0,.06)}
+/* bottom nav */
+.nav{position:fixed;bottom:0;right:0;left:0;background:#fff;border-top:1px solid var(--line);display:flex;justify-content:space-around;align-items:flex-end;padding:8px 6px calc(8px + env(safe-area-inset-bottom));z-index:40;max-width:440px;margin:0 auto;border-radius:22px 22px 0 0;box-shadow:0 -6px 24px rgba(7,62,51,.06)}
+.nav a{flex:1;text-align:center;font-size:10.5px;color:var(--muted);padding:4px 0;display:flex;flex-direction:column;align-items:center;gap:3px}
+.nav a.on{color:var(--green);font-weight:700}
+.nav a .ic{font-size:19px;line-height:1}
+.nav.plain a{padding:8px 0}
+.nav.plain a .ic{font-size:21px}
+.fab{width:54px;height:54px;border-radius:50%;background:var(--green);color:#fff;display:grid;place-items:center;font-size:26px;margin-top:-26px;box-shadow:0 8px 20px rgba(11,92,75,.35);flex:0 0 auto}
+/* sheet */
+.sheet-bg{position:fixed;inset:0;background:rgba(7,30,25,.45);z-index:60;display:flex;align-items:flex-end;justify-content:center}
+.sheet{background:#fff;border-radius:22px 22px 0 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom));width:100%;max-width:440px;max-height:86vh;overflow:auto}
+.sheet h3{font-size:16px;margin-bottom:12px}
+.toast{position:fixed;bottom:96px;right:16px;left:16px;max-width:400px;margin:0 auto;background:var(--green-d);color:#fff;border-radius:14px;padding:12px 16px;font-size:13.5px;z-index:80;text-align:center;box-shadow:0 10px 30px rgba(0,0,0,.25)}
+.demo{display:flex;align-items:center;gap:4px;background:rgba(255,255,255,.65);border:1px dashed #D9CCB2;border-radius:10px;padding:3px 9px;margin:8px 0 4px;font-size:10.5px;color:#7b7059;line-height:1.7;overflow:hidden;white-space:nowrap}
+.demo b{color:var(--orange)}
+.demo .sw2{flex:0 0 auto;color:var(--green);font-weight:700;font-size:10.5px;text-decoration:underline}
+.empty{text-align:center;padding:26px 14px;color:var(--muted)}
+.big{font-family:'Noto Kufi Arabic';font-weight:800;font-size:26px}
+.hr{height:1px;background:var(--line);margin:12px 0}
+.tbl{width:100%;border-collapse:collapse;font-size:12.5px}
+.tbl th{text-align:right;font-weight:600;color:var(--muted);padding:8px 4px;border-bottom:1px solid var(--line);font-size:11.5px}
+.tbl td{padding:9px 4px;border-bottom:1px solid #F2ECDF;vertical-align:middle}
+.tag{font-size:10.5px;padding:2px 8px;border-radius:999px;font-weight:700;white-space:nowrap}
+.t-confirmed{background:var(--green-soft);color:var(--green)}
+.t-claimed{background:var(--gold-soft);color:#7a5a06}
+.t-pending{background:#F3E7C8;color:#7a5a06}
+.t-disputed{background:var(--orange-soft);color:var(--orange)}
+.t-late{background:var(--orange-soft);color:var(--orange)}
+.t-due{background:#EFEADF;color:#5d5a52}
+.t-partial{background:#FBE6D6;color:#8a4318}
+.thumb{width:52px;height:52px;border-radius:10px;object-fit:cover;border:1px solid var(--line)}
+/* switches: تحكم الظهور */
+.sw{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}
+.sw:last-of-type{border-bottom:0}
+.sw .t{flex:1;min-width:0}
+.sw .t b{display:block;font-size:13.5px;font-weight:600}
+.sw .t span{display:block;font-size:11.5px;color:var(--muted);line-height:1.5;margin-top:2px}
+.sw input{appearance:none;-webkit-appearance:none;width:46px;height:27px;border-radius:14px;background:#D8D2C4;position:relative;flex:0 0 auto;transition:background .15s;cursor:pointer;margin:0;border:0}
+.sw input:checked{background:var(--green)}
+.sw input::after{content:"";position:absolute;top:3px;right:3px;width:21px;height:21px;border-radius:50%;background:#fff;transition:transform .15s;box-shadow:0 1px 3px rgba(0,0,0,.25)}
+.sw input:checked::after{transform:translateX(-19px)}
+/* بطاقة القسط اللي عليك */
+.duo{background:#fff;border-radius:22px;padding:16px;box-shadow:0 10px 26px rgba(11,92,75,.13);margin-bottom:14px;border:1px solid #EFE3C8}
+.duo.late{border-color:#EBCDBB}
+.duo .amt{font-family:'Noto Kufi Arabic';font-weight:800;font-size:32px;line-height:1.1}
+.duo .payto{display:flex;align-items:center;gap:8px;background:var(--green-soft);border-radius:14px;padding:9px 10px;margin-top:12px}
+.duo .payto .val{font-family:ui-monospace,monospace;font-size:12px;direction:ltr;text-align:left;background:#fff;border-radius:10px;padding:7px 8px;flex:1;min-width:0;overflow-wrap:normal;word-break:normal}
+.kpi{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-top:12px}
+.kpi div{background:#F6F1E7;border-radius:14px;padding:9px 4px;text-align:center}
+.kpi b{display:block;font-family:'Noto Kufi Arabic';font-size:17px}
+.kpi span{font-size:10.5px;color:var(--muted)}
+.mline{display:flex;align-items:center;gap:8px;padding:9px 0;border-bottom:1px solid #F2ECDF}
+.mline:last-child{border-bottom:0}
+.mline .w{flex:1;min-width:0}
+.mline .w b{display:block;font-weight:600;font-size:13px}
+.mline .w span{display:block;font-size:11px;color:var(--muted);line-height:1.5}
+.money-b{font-family:'Noto Kufi Arabic';font-weight:700}
+.duo{background:#fff;border-radius:24px;padding:18px;box-shadow:0 14px 34px rgba(11,92,75,.15);margin-bottom:14px;border:1px solid #EDE3CD;position:relative;overflow:hidden}
+.duo:before{content:"";position:absolute;top:0;right:0;left:0;height:5px;background:var(--gold)}
+.duo.late:before{background:var(--orange)}
+.duo .amt{font-family:'Noto Kufi Arabic';font-weight:800;font-size:42px;line-height:1.05}
+.turns.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px 2px;overflow:visible;padding:4px 0 0;direction:rtl}
+.turns.grid .turn{flex:none;width:auto}
+.turns.grid .turn .line{display:none}
+.turns.grid .turn .bub{width:46px;height:46px;font-size:16px}
+.turns.grid .turn .nm{font-size:11.5px}
+.turns.grid .turn .mo{font-size:10px}
+.hero .total{font-size:34px}
+@media print{
+  .nav,.fab,.demo,.no-print{display:none!important}
+  body{background:#fff}
+  .wrap{padding:0}
+  .card,.hero{box-shadow:none;border:1px solid #ddd}
+}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div id="sheet"></div>
+<div id="toast"></div>
+<script>
+/* ============================================================
+   الاسم في مكان واحد. أي تغيير في الاسم بيحصل هنا وبس.
+   ============================================================ */
+const APP = {
+  name: "جمعية تك",
+  mark: "ج",
+  tagline: "دفتر الجمعية",
+  store: "jameya.v1",
+  support: "01200000000"
+};
+document.title = APP.name;
+/* الـmanifest ملف حقيقي: ./manifest.json — عشان كروم يسمح بالتثبيت */
+
+/* ============================ أدوات ============================ */
+const MONTHS = ["يناير","فبراير","مارس","أبريل","مايو","يونيو","يوليو","أغسطس","سبتمبر","أكتوبر","نوفمبر","ديسمبر"];
+const money = n => (Math.round(Number(n)||0)).toLocaleString("en-US");
+const uid = p => p + "-" + Math.random().toString(36).slice(2, 8);
+const esc = s => String(s==null?"":s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const D = v => {
+  if (v instanceof Date) return v;
+  const s = String(v == null ? "" : v);
+  const m = s.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  return m ? new Date(+m[1], +m[2]-1, +m[3]) : new Date(v);
+};
+const iso = d => { const x = D(d); return x.getFullYear() + "-" + String(x.getMonth()+1).padStart(2,"0") + "-" + String(x.getDate()).padStart(2,"0"); };
+const dstr = d => { const x = D(d); return x.getDate() + " " + MONTHS[x.getMonth()]; };
+const mstr = d => { const x = D(d); return MONTHS[x.getMonth()] + " " + x.getFullYear(); };
+const addDays = (d,n) => { const x = D(d); x.setDate(x.getDate()+n); return x; };
+const dayDiff = (a,b) => Math.round((D(a) - D(b)) / 86400000);
+const daysAgo = d => dayDiff(new Date(), d);
+const daysLeft = d => dayDiff(d, new Date());
+const todayStr = () => dstr(new Date());
+
+function toast(msg){
+  const t = document.getElementById("toast");
+  t.innerHTML = '<div class="toast">' + esc(msg) + '</div>';
+  clearTimeout(window.__tt); window.__tt = setTimeout(()=>{ t.innerHTML=""; }, 2600);
+}
+function closeSheet(){ document.getElementById("sheet").innerHTML = ""; }
+function openSheet(html){ document.getElementById("sheet").innerHTML = '<div class="sheet-bg" data-act="close-sheet"><div class="sheet" data-stop="1">' + html + '</div></div>'; }
+function copyText(txt, okMsg){
+  const done = () => toast(okMsg || "اتنسخ");
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(txt).then(done).catch(()=>fallbackCopy(txt, done));
+  } else fallbackCopy(txt, done);
+}
+function fallbackCopy(txt, done){
+  try{
+    const ta = document.createElement("textarea"); ta.value = txt; ta.style.position="fixed"; ta.style.opacity="0";
+    document.body.appendChild(ta); ta.select(); document.execCommand("copy"); ta.remove(); done();
+  }catch(e){ toast("انسخ العنوان بإيدك: " + txt); }
+}
+
+const ICONS = {
+  home:'<path d="M3 10.6 12 3l9 7.6V20a1 1 0 0 1-1 1h-5v-6.5H9V21H4a1 1 0 0 1-1-1z"/>',
+  bell:'<path d="M18 15.5V10a6 6 0 1 0-12 0v5.5L4.5 18h15z"/><path d="M10 21h4"/>',
+  card:'<rect x="2.5" y="5" width="19" height="14" rx="3"/><path d="M2.5 10h19"/>',
+  user:'<circle cx="12" cy="8" r="3.6"/><path d="M4.5 21c1.2-4 4-6 7.5-6s6.3 2 7.5 6"/>',
+  plus:'<path d="M12 5v14M5 12h14"/>',
+  calendar:'<rect x="3.5" y="5" width="17" height="16" rx="3"/><path d="M8 3v4M16 3v4M3.5 10h17"/>',
+  copy:'<rect x="9" y="9" width="11" height="11" rx="2.5"/><path d="M15 5.5A2.5 2.5 0 0 0 12.5 3H6a3 3 0 0 0-3 3v6.5A2.5 2.5 0 0 0 5.5 15"/>',
+  zap:'<path d="M13 2 4 14h6l-1 8 9-12h-6z"/>',
+  info:'<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/>',
+  check:'<path d="m4 12.5 5.5 5.5L20 6.5"/>',
+  upload:'<path d="M12 16V4"/><path d="m7 9 5-5 5 5"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/>',
+  send:'<path d="M21 3 10.5 13.5"/><path d="M21 3l-7 18-3.5-7.5L3 10z"/>',
+  flask:'<path d="M9 3h6M10 3v6L4.5 19a1.6 1.6 0 0 0 1.4 2.4h12.2A1.6 1.6 0 0 0 19.5 19L14 9V3"/>',
+  download:'<path d="M12 4v10.5"/><path d="m7.5 10.5 4.5 4.5 4.5-4.5"/><path d="M5 20h14"/>',
+  cash:'<rect x="2.5" y="6" width="19" height="12" rx="2.5"/><circle cx="12" cy="12" r="2.6"/><path d="M6 9.6v4.8M18 9.6v4.8"/>',
+  eye:'<path d="M2.5 12S6 5.6 12 5.6 21.5 12 21.5 12 18 18.4 12 18.4 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="2.7"/>',
+  grid:'<rect x="3" y="3" width="7.6" height="7.6" rx="2"/><rect x="13.4" y="3" width="7.6" height="7.6" rx="2"/><rect x="3" y="13.4" width="7.6" height="7.6" rx="2"/><rect x="13.4" y="13.4" width="7.6" height="7.6" rx="2"/>'
+};
+function addrHTML(a){
+  const s = String(a == null ? "" : a);
+  const i = s.lastIndexOf("@");
+  if (i < 0) return '<span class="ap">' + esc(s) + '</span>';
+  return '<span class="ap">' + esc(s.slice(0, i)) + '</span><wbr><span class="ap">@' + esc(s.slice(i + 1)) + '</span>';
+}
+function linkHTML(u){
+  return esc(String(u == null ? "" : u)).replace(/[^\/]+\/?|\//g, function(m){
+    return m === "/" ? "/<wbr>" : '<span class="ap">' + m + '</span>';
+  });
+}
+function ic(name, size){
+  const s = size || 20;
+  return '<svg width="' + s + '" height="' + s + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + (ICONS[name]||"") + '</svg>';
+}
+
+/* ============================ البيانات ============================ */
+let S = null;                 // الحالة
+const listeners = [];
+function save(){
+  try{ localStorage.setItem(APP.store, JSON.stringify(S)); }catch(e){ /* التخزين مش متاح */ }
+}
+function load(){
+  try{
+    const raw = localStorage.getItem(APP.store);
+    if (raw) { S = JSON.parse(raw); if (S && S.circles) { migrate(); return; } }
+  }catch(e){}
+  S = seed();
+  save();
+}
+/* ترقية بيانات قديمة: الحقول الجديدة بتتضاف من غير ما يتمسح حاجة */
+function migrate(){
+  let changed = false;
+  (S.circles || []).forEach(c => {
+    if (!c.visibility) { c.visibility = Object.assign({}, VIS_DEFAULT); changed = true; }
+    else Object.keys(VIS_DEFAULT).forEach(k => { if (typeof c.visibility[k] !== "boolean") { c.visibility[k] = VIS_DEFAULT[k]; changed = true; } });
+    if (!Array.isArray(c.admins)) { c.admins = []; changed = true; }
+    if (!c.agreement) { c.agreement = { version: 1, acceptedBy: [], clause: "" }; changed = true; }
+    if (!Array.isArray(c.agreement.versions) || !c.agreement.versions.length) {
+      c.agreement.versions = [{ version: c.agreement.version || 1, at: new Date().toISOString(), clause: c.agreement.clause || "", terms: agreementTerms(c), byMid: c.adminId }];
+      changed = true;
+    }
+    if (ensureSnapshots(c)) changed = true;
+    (c.payments || []).forEach(p => {
+      if (!p.method) { p.method = p.reference ? "transfer" : "cash"; changed = true; }
+      if (!p.claimedBy) { p.claimedBy = p.payerId; changed = true; }
+    });
+    (c.members || []).forEach(m => {
+      if (m.name !== "أنت") return;
+      const taken = (c.members || []).some(x => x.id !== m.id && x.name === "محمود");
+      m.name = taken ? "محمود الألفي" : "محمود";
+      changed = true;
+    });
+    // بيانات قديمة: عضو بيدفع لنفسه مستحيل — بنقفل القسط كـ"دوره" ونشيل الدفعة الوهمية
+    const selfPays = (c.payments || []).filter(p => p.payerId && p.payerId === p.receiverId);
+    if (selfPays.length) {
+      selfPays.forEach(p => {
+        const ins = (c.installments || []).find(i => i.id === p.installmentId);
+        if (ins) { ins.status = "waived"; ins.waivedReason = "دوره — مابيدفعش لنفسه"; ins.selfSettled = true; }
+      });
+      c.payments = c.payments.filter(p => !(p.payerId && p.payerId === p.receiverId));
+      changed = true;
+    }
+  });
+  if (!S.blocked) { S.blocked = {}; changed = true; }
+  if (S.version !== 3) { S.version = 3; changed = true; }
+  if (changed) save();
+}
+
+function seed(){
+  const now = new Date();
+  const y = now.getFullYear(), m = now.getMonth();
+  const dueOf = (offset) => { const d = new Date(y, m + offset, 25); return iso(d); };
+  const start = iso(new Date(y, m - 3, 1));
+
+  const raw = [
+    ["أحمد سيد",    "01x xxx xxx1", "ahmed.sayed@instapay.invalid", "ipa",   "admin"],
+    ["منى عبد الله","01x xxx xxx2", "01x xxx xxx2",                "phone", "member"],
+    ["سامح فؤاد",   "01x xxx xxx3", "s.fouad@instapay.invalid",    "ipa",   "member"],
+    ["محمود",       "01x xxx xxx4", "mahmoud@instapay.invalid",    "ipa",   "member"],
+    ["هند مصطفى",   "01x xxx xxx5", "01x xxx xxx5",                "phone", "member"],
+    ["كريم فتحي",   "01x xxx xxx6", "karim.fathy@instapay.invalid","ipa",   "member"],
+    ["نورهان علي",  "01x xxx xxx7", "nourhan@instapay.invalid",    "ipa",   "member"],
+    ["طارق حسن",    "01x xxx xxx8", "01x xxx xxx8",                "phone", "member"]
+  ];
+  const members = raw.map((r,i)=>({
+    id: "mem-" + (i+1), name: r[0], phone: r[1], instapay: r[2], kind: r[3],
+    role: r[4], position: i+1, status: "active", lateness: 0, credit: 0,
+    joinedAt: start
+  }));
+
+  const circle = {
+    id: "c-1", name: "جمعية الشغل", adminId: "mem-1",
+    installment: 2000, membersCount: 8, period: "monthly", dueDay: 25,
+    startDate: start, orderMode: "manual", inviteCode: "DAWR24", status: "active",
+    createdAt: start, members, rounds: [], installments: [], payments: [],
+    visibility: Object.assign({}, VIS_DEFAULT),
+    admins: [{ mid: "mem-2", perms: { confirm:true, members:true, order:false, visibility:false, close:false, appoint:false },
+               appointedBy: "mem-1", appointedAt: addDays(new Date(), -20).toISOString() }],
+    agreement: { version: 1, acceptedBy: [], clause: "" },
+    events: [], notifications: [], audit: [], reminders: [], orderRequests: [], joinRequests: []
+  };
+
+  // 8 أدوار: أول دورين استلموا، الدور الثالث لسه بيتحصّل ومتأخر
+  for (let r = 1; r <= 8; r++) {
+    const due = dueOf(r - 4);
+    circle.rounds.push({
+      no: r, dueDate: due, beneficiaryId: "mem-" + r,
+      status: r < 3 ? "received" : (r === 3 ? "collecting" : "upcoming"),
+      receivedAt: r < 3 ? due : null,
+      payTo: snapPayTo(members[r-1], due)
+    });
+    members.forEach(mm => {
+      circle.installments.push({
+        id: "ins-" + r + "-" + mm.id, roundNo: r, memberId: mm.id,
+        amount: 2000, dueDate: due, status: "due", confirmedTotal: 0,
+        claimedAt: null, receiverId: "mem-" + r
+      });
+    });
+  }
+  const inst = (r, mid) => circle.installments.find(x => x.roundNo === r && x.memberId === mid);
+  let ref = 4471820;
+  function paid(r, mid, when, method){
+    const i = inst(r, mid);
+    if (mid === "mem-" + r) {           // صاحب الدور ما بيدفعش لنفسه: القسط بيتقفل بالمقاصة
+      i.status = "waived"; i.waivedReason = "دوره — مابيدفعش لنفسه"; i.selfSettled = true; i.claimedAt = when;
+      return;
+    }
+    i.status = "confirmed"; i.confirmedTotal = 2000; i.claimedAt = when;
+    circle.payments.push({
+      id: uid("pay"), installmentId: i.id, payerId: mid, forWhomId: mid, receiverId: "mem-" + r,
+      claimedAmount: 2000, confirmedAmount: 2000,
+      reference: method === "cash" ? "" : String(++ref),
+      proof: null, note: method === "cash" ? "دفع كاش في الشغل" : "", claimedAt: when, confirmedAt: when,
+      confirmedBy: "mem-" + r, status: "confirmed", disputeReason: "",
+      method: method || "transfer", claimedBy: mid
+    });
+  }
+  [1,2].forEach(r => members.forEach(mm => paid(r, mm.id, addDays(dueOf(r-4), -2).toISOString())));
+  // طارق اتأخر في الشهر اللي فات
+  inst(2, "mem-8").status = "confirmed";
+  circle.payments.find(p => p.installmentId === inst(2,"mem-8").id).confirmedAt = addDays(dueOf(-2), 4).toISOString();
+  members[7].lateness = 1;
+  // الدور الثالث (متأخر): أحمد دفع كاش وسامح أكّد، سامح حوّل، ومنى استلمت دورها الشهر اللي فات ووقفت
+  paid(3, "mem-1", addDays(dueOf(-1), -2).toISOString(), "cash");
+  paid(3, "mem-3", addDays(dueOf(-1), -1).toISOString(), "transfer");
+  members[1].lateness = 1;
+  ["mem-6","mem-7"].forEach((mid, k) => {
+    const i = inst(3, mid);
+    i.status = "claimed"; i.claimedAt = addDays(new Date(), k === 0 ? -8 : -2).toISOString();
+    circle.payments.push({
+      id: uid("pay"), installmentId: i.id, payerId: mid, forWhomId: mid, receiverId: "mem-3",
+      claimedAmount: 2000, confirmedAmount: null, reference: String(++ref),
+      proof: null, note: "", claimedAt: i.claimedAt, confirmedAt: null,
+      confirmedBy: null, status: "claimed", disputeReason: "", method: "transfer", claimedBy: mid
+    });
+  });
+  // هند: سجّلت كاش مستني تأكيد سامح
+  const iHend = inst(3, "mem-5");
+  iHend.status = "claimed"; iHend.claimedAt = addDays(new Date(), -1).toISOString();
+  circle.payments.push({
+    id: uid("pay"), installmentId: iHend.id, payerId: "mem-5", forWhomId: "mem-5", receiverId: "mem-3",
+    claimedAmount: 2000, confirmedAmount: null, reference: "", proof: null,
+    note: "سلّمت الكاش في المكتب", claimedAt: iHend.claimedAt, confirmedAt: null,
+    confirmedBy: null, status: "claimed", disputeReason: "", method: "cash", claimedBy: "mem-5"
+  });
+
+  circle.notifications.push(
+    { id: uid("n"), toId: "mem-4", at: new Date().toISOString(), title: "فاضل 6 أيام على قسط ديسمبر", body: "قسطك 2,000 ج.م مستحق 25 ديسمبر، وبيتحوّل لسامح فؤاد.", read: false },
+    { id: uid("n"), toId: "mem-3", at: new Date().toISOString(), title: "عندك 3 دفعات مستنية تأكيد", body: "كريم ونورهان حوّلوا، وهند سجّلت إنها دفعت كاش. أكّد الاستلام لما يوصل.", read: false }
+  );
+  circle.audit.push({ id: uid("aud"), at: start, actorId: "mem-1", action: "إنشاء الجمعية", detail: "8 أعضاء · 2,000 ج.م شهريًا", ref: null });
+  circle.audit.push({ id: uid("aud"), at: addDays(new Date(), -20).toISOString(), actorId: "mem-1", action: "تعيين أمين", detail: "منى عبد الله · تأكيد الدفعات والأعضاء", ref: null });
+  circle.agreement.acceptedBy = members.slice(0,6).map((m,i) => ({ mid: m.id, at: addDays(new Date(), -19+i).toISOString(), version: 1 }));
+  circle.agreement.versions = [{ version: 1, at: addDays(new Date(), -20).toISOString(), clause: "", terms: agreementTerms(circle), byMid: "mem-1" }];
+
+  return { version: 3, meId: "mem-4", view: {}, circles: [circle], blocked: {} };
+}
+
+/* ============================ استعلامات ============================ */
+const me = () => S.meId;
+const circleById = id => S.circles.find(c => c.id === id);
+const memberById = (c, id) => c.members.find(m => m.id === id);
+const meIn = c => memberById(c, S.meId);
+const myCircle = () => S.circles[0];
+const activeCircles = () => S.circles.filter(c => c.status !== "cancelled");
+const currentRound = c => c.rounds.find(r => r.status === "collecting") || c.rounds.find(r => r.status === "upcoming");
+const receivedCount = c => c.rounds.filter(r => r.status === "received").length;
+const installmentsOf = (c, mid) => c.installments.filter(i => i.memberId === mid).sort((a,b)=>a.roundNo-b.roundNo);
+const paymentOf = (c, iid) => c.payments.filter(p => p.installmentId === iid && p.status !== "reversed").slice(-1)[0];
+const paymentsToMe = c => c.payments.filter(p => p.receiverId === S.meId && p.status === "claimed");
+
+// الحالة الفعلية للقسط (بتحسب قواعد 7 و14 يوم والـ late)
+function eff(inst){
+  if (inst.status === "confirmed" || inst.status === "partial") return inst.status;
+  if (inst.status === "claimed") {
+    const d = daysAgo(inst.claimedAt);
+    if (d >= 14) return "disputed";
+    if (d >= 7) return "pending";
+    return "claimed";
+  }
+  if (inst.status === "due") return daysAgo(inst.dueDate) > 0 ? "late" : "due";
+  return inst.status;
+}
+const STLABEL = { due:"مستحق", claimed:"مستني تأكيد", pending:"مستني تأكيد", disputed:"متنازع عليها", confirmed:"مدفوع", partial:"مدفوع جزئي", late:"متأخر", waived:"دوره" };
+/* كل اللي اتسجل ومستني المستلم = نفس الاسم. اللي بيتغير مع الوقت هو المدة، مش الاسم */
+function waitNote(inst){
+  const st = eff(inst);
+  if (st !== "claimed" && st !== "pending") return "";
+  const d = daysAgo(inst.claimedAt);
+  if (d >= 7) return "بقالها " + daysWord(d) + " من غير تأكيد · الأمين بيراجعها";
+  return d > 0 ? "بقالها " + daysWord(d) : "اتسجلت النهاردة";
+}
+const STCLASS = { due:"t-due", claimed:"t-claimed", pending:"t-pending", disputed:"t-disputed", confirmed:"t-confirmed", partial:"t-partial", late:"t-late", waived:"t-confirmed" };
+function stTag(inst){ const s = eff(inst); return '<span class="tag ' + STCLASS[s] + '">' + STLABEL[s] + '</span>'; }
+
+/* ---------------------------- الظهور والأمناء ---------------------------- */
+const VIS_DEFAULT = { showNames:true, showPhones:true, showInstapay:true, showAmounts:true, showLate:true, showMemberList:true };
+const VIS_ROWS = [
+  ["showMemberList","قايمة الأعضاء","لو قفلتها، العضو بيشوف دوره وكشفه بس، مش كل الأعضاء."],
+  ["showNames","الأعضاء يشوفوا بعض بالأسماء","لو قفلتها، بيظهروا «عضو ٣» بدل الاسم."],
+  ["showPhones","أرقام الموبايل","لو قفلتها، الأرقام بتختفي من القايمة والكشوف."],
+  ["showInstapay","عناوين انستاباي","لو قفلتها، العناوين بتختفي من القايمة والكشوف."],
+  ["showAmounts","المبالغ المدفوعة","لو قفلتها، العضو بيشوف حالته بس مش أرقام غيره."],
+  ["showLate","مين متأخر","لو قفلتها، تأخير الأعضاء بيتخفي عن الأعضاء."]
+];
+const PERM_ROWS = [
+  ["confirm","تأكيد الدفعات","يأكد استلام التحويلات والكاش بدل المستلم بعد 7 أيام."],
+  ["members","إضافة وإزالة الأعضاء","يضيف عضو بالرقم، يوافق على طلبات الانضمام، ويعلّق دور متأخر."],
+  ["order","تغيير الترتيب","يطلب تغيير ترتيب الاستلام (بعد أول استلام محتاج موافقة الأعضاء)."],
+  ["visibility","تحكم في اللي الأعضاء بيشوفوه","يفتح ويقفل ظهور الأسماء والأرقام والمبالغ."],
+  ["close","إغلاق الجمعية والمحضر","يقفل الجمعية ويطلع المحضر."],
+  ["appoint","تعيين أمناء تانيين","يعيّن أمناء جداد. مقفول افتراضيًا."]
+];
+const PERM_DEFAULT = { confirm:true, members:true, order:false, visibility:false, close:false, appoint:false };
+function visOf(c){ if (!c.visibility) c.visibility = Object.assign({}, VIS_DEFAULT); return c.visibility; }
+function canSee(c, k){ if (!c) return true; if (isAdmin(c)) return true; return visOf(c)[k] !== false; }
+function paymentsWord(n){ n = Number(n)||0; return n === 1 ? "دفعة واحدة" : n === 2 ? "دفعتين" : n + " دفعات"; }
+function daysWord(n){ n = Math.abs(Number(n)||0); return n === 1 ? "يوم" : n === 2 ? "يومين" : n <= 10 ? n + " أيام" : n + " يوم"; }
+function membersWord(n){ n = Number(n)||0; return n === 1 ? "عضو واحد" : n === 2 ? "عضوين" : n + " أعضاء"; }
+function mlabel(c, m){ if (!m) return "—"; if (m.id === S.meId) return m.name + " (أنت)"; return canSee(c,"showNames") ? m.name : "عضو " + m.position; }
+function adminEntry(c, mid){ return ((c && c.admins) || []).find(a => a.mid === mid); }
+function permsOf(c, mid){
+  if (!c) return {};
+  if (c.adminId === mid) { const all = {}; PERM_ROWS.forEach(r => all[r[0]] = true); return all; }
+  const e = adminEntry(c, mid); return e ? Object.assign({}, PERM_DEFAULT, e.perms || {}) : {};
+}
+function isOwner(c){ return !!(c && c.adminId === S.meId); }
+function isAdmin(c){ return isOwner(c) || !!adminEntry(c, S.meId); }
+function canDo(c, perm){ return !!permsOf(c, S.meId)[perm]; }
+function adminName(c, mid){ const m = memberById(c, mid); return m ? m.name : "—"; }
+function canManageAdmin(c, mid){ if (isOwner(c)) return true; if (!mid || mid === c.adminId) return false; const e = adminEntry(c, mid); return !!e && canDo(c,"appoint") && e.appointedBy === S.meId; }
+function methodLabel(p){ return p && p.method === "cash" ? "كاش" : "تحويل"; }
+function isCash(p){ return !!(p && p.method === "cash"); }
+function methodTag(p){
+  return isCash(p) ? '<span class="tag" style="background:#EFEADF;color:#5d5a52">كاش</span>'
+                   : '<span class="tag" style="background:var(--green-soft);color:var(--green)">تحويل</span>';
+}
+function proofLine(c, p){
+  if (!p || (p.status !== "confirmed" && p.status !== "partial")) return "";
+  const by = memberById(c, p.confirmedBy || "");
+  return "أكّده " + (by ? mlabel(c, by) : "—") + " · " + dstr(p.confirmedAt) + " " + new Date(p.confirmedAt).toTimeString().slice(0,5);
+}
+/* التعليق بيمشي مع الشخص في كل الجمعيات: المفتاح رقم الموبايل */
+function personKey(m){ return String((m && m.phone) || "").replace(/[^\d+]/g, "") || ((m && m.name) || ""); }
+function blockedInfo(m){ return (S.blocked || {})[personKey(m)] || null; }
+function blockPerson(m, reason, circleId){
+  S.blocked = S.blocked || {};
+  S.blocked[personKey(m)] = { name: m.name, reason: reason || "", at: new Date().toISOString(), circleId: circleId || null };
+}
+function unblockPerson(m){ if (S.blocked) delete S.blocked[personKey(m)]; }
+/* عضو جديد ياخد مكان عضو خارج: نفس الترتيب ونفس الدور، وأرقام اللي خرج بتفضل زي ما هي */
+function replaceMember(c, outMid, data){
+  const out = memberById(c, outMid); if (!out) return null;
+  const instapay = String(data.instapay || "").trim();
+  const newM = {
+    id: uid("mem"), name: String(data.name || "").trim(), phone: String(data.phone || "").trim(), instapay,
+    kind: instapay.indexOf("@") > 0 ? "ipa" : "phone", role: "member", position: out.position,
+    status: "active", lateness: 0, credit: 0, joinedAt: iso(new Date()),
+    tookOverFrom: out.id, tookOverFromName: out.name, tookOverAt: new Date().toISOString()
+  };
+  c.members.push(newM);
+  const round = c.rounds.find(r => r.beneficiaryId === out.id);
+  if (round) {
+    round.originalBeneficiaryId = out.id;
+    round.substitutedAt = new Date().toISOString();
+    round.beneficiaryId = newM.id;
+    round.payTo = snapPayTo(newM, round.dueDate);
+  }
+  const cur = currentRound(c) || c.rounds[0];
+  const fromNo = cur ? cur.no : 1;
+  // اللي خرج: أقساطه اللي لسه ما دفعش بتتحول للجديد، واللي دفعه بالفعل مابيتكررش عليه
+  const mineAll = c.installments.filter(i => i.memberId === out.id && i.roundNo >= fromNo);
+  const unpaid = mineAll.filter(i => i.status === "due" || i.status === "late");
+  const paidAlready = mineAll.filter(i => i.status === "confirmed" || i.status === "partial");
+  unpaid.forEach(i => {
+    const round = c.rounds.find(r => r.no === i.roundNo);
+    if (!c.installments.some(x => x.roundNo === i.roundNo && x.memberId === newM.id)) {
+      c.installments.push({ id: uid("ins"), roundNo: i.roundNo, memberId: newM.id, amount: i.amount,
+        dueDate: i.dueDate, status: "due", confirmedTotal: 0, claimedAt: null,
+        receiverId: round ? round.beneficiaryId : i.receiverId, inheritedFromMemberId: out.id, inheritedAt: new Date().toISOString() });
+    }
+    i.status = "waived"; i.waivedReason = "اتحولت لعضو جديد"; i.replacedByMemberId = newM.id;
+  });
+  newM.inheritedRounds = unpaid.map(i => i.roundNo).sort((a,b) => a-b);
+  newM.inheritedFrom = out.name;
+  newM.inheritedAt = new Date().toISOString();
+  newM.settledBeforeRounds = paidAlready.map(i => i.roundNo).sort((a,b) => a-b);
+  out.status = "left"; out.leftAt = new Date().toISOString(); out.replacedBy = newM.id;
+  out.formerPosition = out.position; out.position = null;   // الدور بقى للجديد، واللي خرج مابيمسكش دور
+  c.membersCount = c.members.filter(m => m.status === "active").length;
+  audit(c, "استبدال عضو", out.name + " ← " + newM.name + " · نفس الدور رقم " + out.position);
+  notify(c, c.adminId, "اتسجل عضو جديد مكان " + out.name, newM.name + " بياخد مكانه ودوره من " + dstr(new Date()) + ".");
+  const blk = blockedInfo(newM); if (blk) { newM.suspended = true; newM.suspendReason = blk.reason || "عليه تعليق من جمعية تانية"; }
+  save(); return newM;
+}
+function snapPayTo(m, at){ return { memberId: m.id, name: m.name, instapay: m.instapay, phone: m.phone, at: at || iso(new Date()) }; }
+/* خطر: استلم دوره وبعدها وقف الدفع */
+function riskMembers(c){
+  const out = [];
+  c.members.forEach(m => {
+    const got = c.rounds.find(r => r.beneficiaryId === m.id && r.status === "received");
+    if (!got) return;
+    const open = c.installments.filter(i => i.memberId === m.id && i.roundNo > got.no && (eff(i)==="late" || eff(i)==="due"));
+    const late = open.filter(i => eff(i)==="late");
+    if (!late.length) return;
+    out.push({ m, got, lateCount: late.length, openCount: open.length,
+      overdue: late.reduce((a,i) => a + Math.max(i.amount - (i.confirmedTotal||0), 0), 0),
+      unpaid: open.reduce((a,i) => a + Math.max(i.amount - (i.confirmedTotal||0), 0), 0),
+      oldest: late.map(i => i.dueDate).sort()[0] });
+  });
+  return out.sort((a,b) => b.unpaid - a.unpaid);
+}
+/* طلب خروج وتسويته */
+function exitInfo(c, m){
+  const t = totalsOf(c, m.id);
+  const round = c.rounds.find(r => r.beneficiaryId === m.id);
+  return { paid: t.paid, received: t.received, net: t.paid - t.received, gotTurn: !!(round && round.status === "received"), round };
+}
+const EXIT_OPTIONS = [
+  ["refund","يرجّعوا له اللي دفعه","يتشال من الجمعية، والأعضاء يسددوا له اللي دفعه ناقص اللي استلمه — التحويل بينهم بره التطبيق."],
+  ["stay","يكمّل لحد ما ياخد دوره","يفضل عضو زي ما هو، يستلم في دوره، وبعدها يخرج."],
+  ["replace","عضو جديد يحل مكانه","الجديد ياخد دوره ويدفع مكانه، واللي خرج يتسوى معاه على اللي دفعه."],
+  ["defer","يستلم دوره وبعدين يخرج","يكمّل لحد دوره ويستلم، والخروج يتنفذ بعده."]
+];
+function requestExit(c, mid, reason){
+  const m = memberById(c, mid); if (!m) return;
+  c.exitRequests = c.exitRequests || [];
+  c.exitRequests.push({ id: uid("ex"), mid, at: new Date().toISOString(), byId: S.meId, reason: reason || "", status: "pending", resolution: null, resolvedAt: null });
+  notify(c, c.adminId, "طلب خروج من الجمعية", m.name + " طلب يخرج. محتاج قرار مكتوب.");
+  audit(c, "طلب خروج", m.name + (reason ? " · " + reason : ""));
+  save();
+}
+/* اتفاق الجمعية */
+function agreementTerms(c){
+  const total = money(payoutOf(c));
+  const t = [
+    "الجمعية دي اتفاق بين " + membersWord(c.membersCount) + ". القسط " + money(c.installment) + " ج.م كل شهر، ميعاده يوم " + c.dueDay + " من الشهر، ومدة الجمعية " + (c.rounds.length || c.membersCount) + " شهور.",
+    "كل عضو بياخد " + total + " ج.م مرة واحدة في دوره. الترتيب اللي في التطبيق هو اللي بيمشي، وأي تغيير فيه بعد أول استلام محتاج موافقة كل الأعضاء.",
+    "الفلوس بتتحول من عضو لعضو على انستاباي على طول. التطبيق ده دفتر بس: مابيمسكش فلوس، مابيدفعش حد، ومابياخدش رسوم ولا غرامات.",
+    "القسط بيتحسب مدفوع لما اللي بياخد الدور يقول «استلمت» — تحويل أو كاش. محدش يقدر لوحده يقول إنه دفع ويقفل القسط على نفسه.",
+    "التأخير بيتسجل ومش بيتمسح. لو سجلت دفعة ومحدش أكدها بتفضل «مستنية تأكيد»، وبعد 7 أيام الأمين بيراجعها، وبعد 14 يوم تبقى «متنازع عليها».",
+    "اللي استلم دوره وعليه أقساط لسه: بيتعهد إنه يسدد الباقي كله أو يتفق على تسوية مكتوبة، والاتفاق ده لازم يحصل قبل أي خروج من الجمعية، وبيتكتب في المحضر.",
+    "ولحد ما يحصل السداد أو التسوية، استلامه بيتعلّق في أي جمعية تانية في التطبيق، والتعليق بيتشال أول ما يسدد أو يتفق على التسوية.",
+    "لو عضو عايز يخرج نص الطريق: بييجي عضو جديد ياخد مكانه ودوره، والأرقام بتاعة اللي خرج (دفع واستلم والصافي) بتفضل مسجلة زي ما هي. مفيش رقم بيتمسح ومفيش حساب بيتبني من الأول.",
+    "مفيش حذف لأي حركة: كل حاجة بتتسجل باسم صاحبها وبتاريخها، والسجل هو اللي بيتكلم لو حصل خلاف."
+  ];
+  if (c.agreement && c.agreement.clause) t.push("شرط إضافي من أمين الجمعية: " + c.agreement.clause);
+  return t;
+}
+function agreementSnapshot(c, byMid){
+  c.agreement = c.agreement || { version: 1, acceptedBy: [], clause: "", versions: [] };
+  c.agreement.versions = c.agreement.versions || [];
+  c.agreement.versions.push({
+    version: c.agreement.version || 1,
+    at: new Date().toISOString(),
+    clause: c.agreement.clause || "",
+    terms: agreementTerms(c),
+    byMid: byMid || S.meId
+  });
+  return c.agreement.versions[c.agreement.versions.length - 1];
+}
+function versionText(c, v){
+  const snap = ((c.agreement || {}).versions || []).find(x => x.version === v);
+  if (snap) return snap.terms;
+  return agreementTerms(c);
+}
+function hasAccepted(c, mid){
+  const a = c.agreement || {}; const v = a.version || 1;
+  return !!(a.acceptedBy || []).find(x => x.mid === mid && x.version === v);
+}
+function acceptAgreement(c, mid){
+  c.agreement = c.agreement || { version: 1, acceptedBy: [], clause: "" };
+  if (hasAccepted(c, mid)) return;
+  c.agreement.acceptedBy.push({ mid, at: new Date().toISOString(), version: c.agreement.version });
+  audit(c, "قبول الاتفاق", adminName(c, mid) + " · نسخة " + c.agreement.version);
+  save();
+}
+function ensureSnapshots(c){
+  let changed = false;
+  (c.rounds || []).forEach(r => {
+    if (!r.payTo) { const ben = memberById(c, r.beneficiaryId); if (ben) { r.payTo = snapPayTo(ben, r.dueDate); changed = true; } }
+  });
+  return changed;
+}
+
+function roundCounts(c, roundNo){
+  const list = c.installments.filter(i => i.roundNo === roundNo);
+  const out = { confirmed:0, claimed:0, late:0, due:0, total:list.length };
+  list.forEach(i => { const s = eff(i); if (s==="waived") return; if (s==="confirmed"||s==="partial") out.confirmed++; else if (s==="claimed"||s==="pending"||s==="disputed") out.claimed++; else if (s==="late") out.late++; else out.due++; });
+  return out;
+}
+function myDueInstallment(c){
+  return c.installments.find(i => i.memberId === S.meId && (eff(i)==="due" || eff(i)==="late") && i.roundNo <= (currentRound(c)?currentRound(c).no:99));
+}
+/* الدور بيلّم من كل الأعضاء ما عدا اللي بياخده — هو مابيدفعش لنفسه */
+function payoutOf(c){
+  const n = c.members.filter(m => m.status !== "left").length;
+  return c.installment * Math.max(n - 1, 0);
+}
+function roundExpected(c){ return payoutOf(c); }
+function receivedLabel(c, m){
+  const t = totalsOf(c, m.id);
+  const round = c.rounds.find(r => r.beneficiaryId === m.id);
+  const expected = roundExpected(c);
+  if (round && (round.status === "collecting" || round.status === "upcoming") && t.received > 0 && t.received < expected)
+    return "استلم " + money(t.received) + " من " + money(expected);
+  return "استلم " + money(t.received);
+}
+function remainingOf(c, mid){
+  return c.installments.filter(i => i.memberId === mid).reduce((a, i) => {
+    const st = eff(i);
+    if (st === "confirmed" || st === "waived") return a;
+    if (st === "claimed" || st === "pending") return a;          // دفعه ومستني تأكيد — مش فاضل عليه
+    return a + Math.max(i.amount - (i.confirmedTotal || 0), 0);  // due / late / partial
+  }, 0);
+}
+function totalsOf(c, mid){
+  const list = installmentsOf(c, mid);
+  let paid = 0, received = 0;
+  list.forEach(i => { if (eff(i)==="confirmed"||eff(i)==="partial") paid += (i.confirmedTotal||0); });
+  c.payments.forEach(p => { if (p.receiverId === mid && p.status === "confirmed") received += (p.confirmedAmount||0); });
+  const m = memberById(c, mid);
+  return { paid, received, late: m ? m.lateness : 0, credit: m ? m.credit : 0, count: list.length };
+}
+function notify(c, toId, title, body){
+  c.notifications.push({ id: uid("n"), toId, at: new Date().toISOString(), title, body, read: false });
+}
+function audit(c, action, detail, ref){
+  c.audit.push({ id: uid("aud"), at: new Date().toISOString(), actorId: S.meId, action, detail, ref: ref || null });
+}
+function logEvent(c, action, detail){
+  c.events.push({ at: new Date().toISOString(), actorId: S.meId, action, detail });
+}
+
+/* ============================ التثبيت ============================ */
+let deferredPrompt = null;
+const INSTALL_KEY = APP.store + ".installed";
+
+function isStandalone(){
+  try{ return window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone === true; }catch(e){ return false; }
+}
+function canShowInstall(){
+  if (isStandalone()) return false;
+  try{ if (localStorage.getItem(INSTALL_KEY) === "1") return false; }catch(e){}
+  return true;
+}
+function markInstalled(){
+  try{ localStorage.setItem(INSTALL_KEY, "1"); }catch(e){}
+  deferredPrompt = null;
+}
+window.addEventListener("beforeinstallprompt", function(e){
+  e.preventDefault();
+  deferredPrompt = e;
+  if ((location.hash || "").indexOf("#/home") === 0) route();
+});
+window.addEventListener("appinstalled", function(){
+  markInstalled();
+  route();
+  toast("اتثبّت — الأيقونة بقت على شاشتك");
+});
+function openInstallSheet(){
+  const link = location.origin + location.pathname;
+  const ua = navigator.userAgent || "";
+  const ios = /iPad|iPhone|iPod/.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  const android = /Android/.test(ua);
+  let steps;
+  if (ios) {
+    steps = ["دوس زر المشاركة في سفاري (المربع اللي فيه سهم لفوق).",
+             "اختار «إضافة إلى الشاشة الرئيسية».",
+             "دوس «إضافة». الأيقونة هتنزل وتفتح من غير شريط العنوان."];
+  } else if (android) {
+    steps = ["افتح قايمة كروم (التلات نقط فوق على اليمين).",
+             "اختار «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية».",
+             "دوس «تثبيت». الأيقونة هتنزل على الشاشة."];
+  } else {
+    steps = ["دوس أيقونة التثبيت اللي جنب عنوان الصفحة في المتصفح.",
+             "أو من قايمة المتصفح اختار «تثبيت» أو «Install».",
+             "هيفتح في نافذة لوحده، ومن غير شريط عنوان."];
+  }
+  openSheet('<h3>ثبّت التطبيق على موبايلك</h3>' +
+    '<p class="sub2">بيبقى أيقونة على الشاشة الرئيسية، بيفتح على طول، وبيفتح من غير إنترنت كمان.</p>' +
+    '<div class="card" style="box-shadow:none;border:1.5px solid var(--line);margin:12px 0 10px">' +
+      steps.map((s,i)=>'<div class="row" style="border:0;padding:8px 0"><div class="av" style="width:26px;height:26px;font-size:12px">' + (i+1) + '</div><div class="grow sub2" style="color:var(--ink)">' + esc(s) + '</div></div>').join("") +
+    '</div>' +
+    '<div class="tiny muted" style="margin-bottom:6px">أو افتح اللينك على أي جهاز:</div>' +
+    '<div class="ipay" style="margin-bottom:12px;padding:12px"><div class="addr" style="margin:0"><div class="val" style="font-size:12.5px">' + linkHTML(link) + '</div>' +
+    '<button class="copy" data-act="copy" data-copy="' + esc(link) + '" data-copy-msg="اتنسخ لينك التطبيق — افتحه على أي جهاز">انسخ ' + ic("copy", 15) + '</button></div></div>' +
+    '<button class="btn light" data-act="close-sheet">تمام</button>');
+}
+
+/* ============================ الأفعال ============================ */
+function claimPayment(c, inst, reference, note, proof, method, onBehalfMid){
+  method = method === "cash" ? "cash" : "transfer";
+  reference = (reference||"").trim();
+  if (method === "transfer" && !reference) { toast("لازم رقم العملية من تطبيق البنك — الدفعة مش بتتسجل من غيره"); return false; }
+  if (reference.length > 40) { toast("رقم العملية طويل — 40 حرف كحد أقصى"); return false; }
+  const forWhom = inst.memberId;
+  const round = c.rounds.find(r => r.no === inst.roundNo);
+  const payTo = (round && round.payTo) || null;
+  inst.status = "claimed"; inst.claimedAt = new Date().toISOString();
+  c.payments.push({
+    id: uid("pay"), installmentId: inst.id, payerId: S.meId, forWhomId: forWhom, receiverId: inst.receiverId,
+    claimedAmount: inst.amount, confirmedAmount: null, reference, proof: proof||null,
+    note: note||"", claimedAt: inst.claimedAt, confirmedAt: null, confirmedBy: null,
+    status: "claimed", disputeReason: "", method, claimedBy: S.meId,
+    paidTo: payTo ? { memberId: payTo.memberId, name: payTo.name, instapay: payTo.instapay, at: payTo.at } : null
+  });
+  const rec = memberById(c, inst.receiverId);
+  const payerName = meIn(c).name;
+  const who = forWhom === S.meId ? payerName : payerName + " (بدل " + (memberById(c, forWhom)||{}).name + ")";
+  notify(c, inst.receiverId, method === "cash" ? "حد سجّل إنه دفع كاش" : "حد قال إنه حوّل لك",
+    who + (method === "cash" ? " سجّل إنه سلّم " : " سجّل تحويل ") + money(inst.amount) + " ج.م" + (reference ? " · رقم العملية " + reference : " كاش"));
+  logEvent(c, method === "cash" ? "دفع كاش" : "حوّلت", money(inst.amount) + " ج.م لـ " + (rec?rec.name:"") + (reference ? " · " + reference : " · كاش") + (forWhom !== S.meId ? " · بدل " + (memberById(c, forWhom)||{}).name : ""));
+  audit(c, method === "cash" ? "تسجيل دفع كاش" : "تسجيل تحويل", money(inst.amount) + " ج.م · " + who);
+  save(); return true;
+}
+function confirmPayment(c, pay, amount){
+  const inst = c.installments.find(i => i.id === pay.installmentId);
+  const val = Number(amount == null ? pay.claimedAmount : amount);
+  pay.method = pay.method || "transfer";
+  pay.status = "confirmed"; pay.confirmedAmount = val; pay.confirmedAt = new Date().toISOString(); pay.confirmedBy = S.meId;
+  inst.confirmedTotal = val;
+  inst.status = val >= inst.amount ? "confirmed" : "partial";
+  const payer = memberById(c, pay.payerId);
+  const recName = (memberById(c, pay.receiverId) || {}).name || "المستلم";
+  const onBehalf = pay.forWhomId && pay.forWhomId !== pay.payerId;
+  if (val >= inst.amount) {
+    notify(c, pay.payerId, recName + " أكّد إنه استلم", "قسط " + money(inst.amount) + " ج.م اتأكد. مفيش حاجة عليك الشهر ده.");
+  } else {
+    const diff = inst.amount - val;
+    notify(c, pay.payerId, "المستلم أكّد مبلغ أقل", "أكّد استلام " + money(val) + " ج.م، وفاضل " + money(diff) + " ج.م على القسط.");
+  }
+  if (onBehalf) notify(c, pay.forWhomId, "قسطك اتأكد", (payer?payer.name:"حد") + " دفع بدالك، و" + recName + " أكّد الاستلام. القسط خلص.");
+  if (pay.payerId === S.meId) { const m = meIn(c); if (val > inst.amount) m.credit += (val - inst.amount); }
+  logEvent(c, "تأكيد استلام", "من " + (payer?payer.name:"") + " · " + money(val) + " ج.م · " + methodLabel(pay));
+  audit(c, "تأكيد دفعة " + methodLabel(pay), (payer?payer.name:"") + " · " + money(val) + " ج.م" + (onBehalf ? " · بدل " + (memberById(c, pay.forWhomId)||{}).name : ""));
+  save();
+  return val >= inst.amount;
+}
+function rejectPayment(c, pay, reason){
+  pay.status = "disputed"; pay.disputeReason = reason || "المستلم قال مش وصلت";
+  const inst = c.installments.find(i => i.id === pay.installmentId);
+  inst.status = daysAgo(inst.dueDate) > 0 ? "late" : "due";
+  inst.claimedAt = null;
+  notify(c, pay.payerId, "المستلم قال التحويل مش وصل", "راجع رقم العملية " + pay.reference + " في تطبيق بنكك، أو حوّل تاني وسجّل الدفعة من جديد.");
+  logEvent(c, "إنكار استلام", "رقم العملية " + pay.reference + " · " + (reason||""));
+  audit(c, "دفعة متنازع عليها", (memberById(c,pay.payerId)||{}).name + " · " + pay.reference);
+  save();
+}
+function suspendTurn(c, mid, reason){
+  const m = memberById(c, mid);
+  m.suspended = true; m.suspendReason = reason || "متأخر";
+  blockPerson(m, m.suspendReason, c.id);
+  notify(c, mid, "استلامك اتعلّق", "الأمين علّق استلام دورك بسبب: " + (reason||"متأخر") + ". بيتقفل بسداد أو تسوية.");
+  audit(c, "تعليق الدور", m.name + " · " + (reason||"") + " · بيتبعه في كل الجمعيات", { type:"suspend", mid: mid });
+  save();
+}
+function remindMember(c, mid, kind){
+  const m = memberById(c, mid);
+  const inst = myDueInstallmentOf(c, mid);
+  c.reminders.push({ id: uid("r"), toId: mid, kind: kind||"manual", at: new Date().toISOString(), by: S.meId });
+  const rn = inst ? ((memberById(c, inst.receiverId) || {}).name || "") : "";
+  notify(c, mid, "تذكير بقسط الشهر", "قسطك " + money(inst ? inst.amount : c.installment) + " ج.م" + (inst ? " مستحق " + dstr(inst.dueDate) : "") + (rn ? " · بيحوّل لـ " + rn : "") + ".");
+  save();
+  toast("اتبعت تذكير لـ " + m.name + " جوه التطبيق");
+}
+function myDueInstallmentOf(c, mid){
+  return c.installments.find(i => i.memberId === mid && (eff(i)==="due"||eff(i)==="late"));
+}
+function requestOrderChange(c, fromPos, toPos){
+  const first = receivedCount(c) > 0;
+  c.orderRequests.push({ id: uid("o"), at: new Date().toISOString(), byId: S.meId, fromPos, toPos, status: first ? "pending" : "approved", approvals: {} });
+  if (!first) { applyOrder(c, fromPos, toPos); audit(c, "تعديل الترتيب", "قبل أول استلام · الأمين لوحده"); save(); return "done"; }
+  notify(c, c.adminId, "طلب تعديل ترتيب", "محتاج موافقة كل الأعضاء قبل التنفيذ.");
+  audit(c, "طلب تعديل ترتيب", "من " + fromPos + " لـ " + toPos);
+  save(); return "pending";
+}
+function approveOrder(c, reqId){
+  const req = c.orderRequests.find(r => r.id === reqId);
+  req.approvals[S.meId] = true;
+  const needed = c.members.filter(m => m.status === "active").length;
+  if (Object.keys(req.approvals).length >= needed) { applyOrder(c, req.fromPos, req.toPos); req.status = "approved"; audit(c, "تنفيذ تعديل الترتيب", "بموافقة كل الأعضاء"); }
+  save();
+  return req.status;
+}
+function applyOrder(c, fromPos, toPos){
+  const a = c.members.find(m => m.position === fromPos), b = c.members.find(m => m.position === toPos);
+  if (!a || !b) return;
+  a.position = toPos; b.position = fromPos;
+}
+function startCircle(c){
+  c.status = "active"; c.startDate = iso(new Date());
+  c.members.forEach((m,i) => { if (!m.position) m.position = i + 1; });
+  c.membersCount = c.members.filter(m=>m.status==="active").length;
+  c.rounds = []; c.installments = [];
+  for (let r = 1; r <= c.membersCount; r++) {
+    const due = iso(new Date(new Date().getFullYear(), new Date().getMonth() + (r-1), c.dueDay));
+    const ben = c.members.filter(m=>m.status==="active").sort((a,b)=>a.position-b.position)[r-1];
+    c.rounds.push({ no:r, dueDate:due, beneficiaryId: ben.id, status: r===1?"collecting":"upcoming", receivedAt:null, payTo: snapPayTo(ben, due) });
+    c.members.filter(m=>m.status==="active").forEach(mm => {
+      c.installments.push({ id: uid("ins"), roundNo:r, memberId:mm.id, amount:c.installment, dueDate:due, status:"due", confirmedTotal:0, claimedAt:null, receiverId: ben.id });
+    });
+  }
+  audit(c, "بدء الجمعية", c.membersCount + " عضو · " + money(c.installment) + " ج.م");
+  save();
+}
+function closeCircle(c){
+  c.status = "completed"; c.closedAt = new Date().toISOString();
+  audit(c, "إغلاق الجمعية", "محضر إغلاق", { type:"close" });
+  save();
+}
+function reopenCircle(c){
+  c.status = "active"; c.closedAt = null;
+  audit(c, "إعادة فتح الجمعية", "خلال 30 يوم");
+  save();
+}
+
+/* ============================ الواجهات ============================ */
+function header(title, sub, opts){
+  opts = opts || {};
+  return '<div class="top">' +
+    '<div class="brand">' +
+      '<div class="logo">' + esc(APP.mark || APP.name.slice(0,1)) + '</div>' +
+      '<div style="min-width:0"><div class="brand-name">' + esc(title || APP.name) + '</div>' +
+      (sub ? '<div class="brand-sub">' + esc(sub) + '</div>' : '') + '</div>' +
+    '</div>' +
+    '<div style="display:flex;gap:8px;flex:0 0 auto">' +
+      (opts.install && canShowInstall() ? '<button class="iconbtn" data-act="install" aria-label="ثبّت التطبيق" title="ثبّت التطبيق">' + ic("download", 20) + '</button>' : '') +
+      (opts.bell === false ? "" : '<a class="iconbtn" href="#/notifications">' + ic("bell", 20) + (unreadCount() ? '<i class="dot"></i>' : '') + '</a>') +
+      (opts.back ? '<a class="iconbtn" href="' + opts.back + '">›</a>' : '') +
+    '</div>' +
+  '</div>';
+}
+function backHeader(title, href){
+  return '<div class="back"><a class="arrow" href="' + href + '">›</a><h2 class="kufi" style="font-size:17px">' + esc(title) + '</h2></div>';
+}
+function unreadCount(){
+  let n = 0;
+  S.circles.forEach(c => n += c.notifications.filter(x => x.toId === S.meId && !x.read).length);
+  return n;
+}
+function nav(active){
+  const item = (href, ic, label, key) => '<a href="' + href + '" class="' + (active===key?'on':'') + '"><span class="ic">' + ic + '</span>' + label + '</a>';
+  const canCreate = (S.circles || []).some(c => isAdmin(c));
+  return '<nav class="nav' + (canCreate ? '' : ' plain') + '">' +
+    item("#/account", ic("user"), "حسابي", "account") +
+    item("#/notifications", ic("bell"), "التنبيهات", "notifications") +
+    (canCreate ? '<a href="#/create" class="fab">' + ic("plus", 26) + '</a>' : '') +
+    item("#/payments", ic("card"), "الدفعات", "payments") +
+    item("#/home", ic("home"), "جمعياتي", "home") +
+  '</nav>';
+}
+function demoBar(){
+  const m = meIn(myCircle());
+  return '<div class="demo"><b>وضع تجريبي</b>' +
+    '<span class="grow" style="overflow:hidden;text-overflow:ellipsis;min-width:0">· بيانات وهمية · الشخصية: <b style="color:var(--ink)">' + esc(m ? m.name : "—") + '</b></span>' +
+    '<button class="sw2" data-act="switch-user">بدّل</button></div>';
+}
+function progressBlock(c){
+  const done = receivedCount(c), total = c.rounds.length || c.membersCount;
+  const pct = total ? Math.round(done / total * 100) : 0;
+  const cur = currentRound(c);
+  const curNo = cur ? cur.no : 1;
+  return '<div class="progress"><i style="width:' + pct + '%"></i></div>' +
+    '<div class="plabels"><span>خلصنا ' + (done===1?"دور":done===2?"دورين":done + " أدوار") + ' من ' + total + '</span>' +
+    '<span>الشهر ' + (curNo===1?"الأول":curNo===2?"الثاني":curNo===3?"الثالث":curNo + "") + ' من ' + total + '</span></div>';
+}
+function heroCard(c, compact){
+  return '<div class="hero">' +
+    '<div class="row1"><span class="pill">' + (c.status==="active"?"شغّالة":c.status==="draft"?"مسودة":c.status==="completed"?"خلصت":"متوقفة") + '</span>' +
+    '<div style="text-align:left"><h2>' + esc(c.name) + '</h2></div></div>' +
+    '<div style="text-align:left"><div class="total num">' + money(payoutOf(c)) + '</div>' +
+    '<div class="sub">كل واحد بياخدها مرة واحدة في دوره</div></div>' +
+    '<div class="stats">' +
+      '<div class="stat"><b class="num">' + money(c.installment) + '</b><span>القسط الشهري</span></div>' +
+      '<div class="stat"><b class="num">' + c.membersCount + '</b><span>أعضاء</span></div>' +
+      '<div class="stat"><b class="num">' + (c.rounds.length || c.membersCount) + '</b><span>شهور</span></div>' +
+    '</div>' + (compact ? "" : progressBlock(c)) + '</div>';
+}
+function dueCard(c){
+  const inst = myDueInstallment(c);
+  if (!inst) return "";
+  const rec = memberById(c, inst.receiverId);
+  const round = c.rounds.find(r => r.no === inst.roundNo);
+  const payTo = (round && round.payTo) || (rec ? snapPayTo(rec, inst.dueDate) : null);
+  const left = daysLeft(inst.dueDate);
+  const late = eff(inst) === "late";
+  let pay = "";
+  if (rec && rec.id !== S.meId && payTo) {
+    const changed = rec.instapay && payTo.instapay && rec.instapay !== payTo.instapay;
+    pay = '<div class="payto"><div class="grow" style="min-width:0"><div class="tiny muted">حوّل لـ</div>' +
+      '<div class="name" style="font-size:13.5px">' + esc(rec.name) + '</div></div>' +
+      '<div class="val">' + addrHTML(payTo.instapay) + '</div>' +
+      '<button class="btn sm" style="padding:9px 10px;flex:0 0 auto" data-act="copy" data-copy="' + esc(payTo.instapay) + '" data-copy-msg="اتنسخ عنوان تجريبي — مش عنوان حقيقي ومش بيستقبل فلوس">' + ic("copy",15) + '</button></div>' +
+      (changed ? '<div class="tiny" style="color:var(--orange);margin-top:6px">عنوانه اتغير بعد الشهر ده. اللي مكتوب فوق هو اللي اتسجل وقتها.</div>' : '');
+  } else if (rec && rec.id === S.meId) {
+    pay = '<div class="note info" style="margin-top:10px">إنت اللي بتاخد دور الشهر ده. اللي عليهم القسط بيحوّلوا على العنوان المسجل باسمك.</div>';
+  }
+  return '<div class="duo ' + (late ? "late" : "") + '">' +
+    '<div class="row-between"><div class="name">' + (late ? "قسط متأخر عليك" : "قسط " + MONTHS[D(inst.dueDate).getMonth()] + " مستحق") + '</div>' +
+      '<span class="tag ' + (late?'t-late':'t-claimed') + '">' + (late ? "متأخر " + daysAgo(inst.dueDate) + " يوم" : (left > 0 ? "فاضل " + left + " يوم" : "آخر يوم")) + '</span></div>' +
+    '<div class="row-between" style="margin-top:4px"><div class="amt num">' + money(inst.amount) + ' <span class="tiny muted">ج.م</span></div>' +
+      '<div style="text-align:left"><div class="sub2 num">مستحق ' + dstr(inst.dueDate) + '</div><div class="tiny muted">' + esc(c.name) + ' · دور ' + inst.roundNo + '</div></div></div>' +
+    pay +
+    '<a class="btn" style="margin-top:12px" href="#/pay/' + inst.id + '">حوّلت — سجّل الدفعة</a>' +
+    '<div class="row-btns" style="margin-top:8px">' +
+      '<button class="btn light sm" style="flex:1;padding:11px" data-act="pay-cash" data-ins="' + inst.id + '">دفعت كاش</button>' +
+      '<a class="btn light sm" style="flex:1;padding:11px" href="#/statement/' + c.id + '/' + S.meId + '">كشف حسابي</a></div></div>';
+}
+function turnBar(c, grid){
+  const list = c.members.filter(m=>m.status==="active").sort((a,b)=>a.position-b.position);
+  const cur = currentRound(c);
+  return '<div class="turns' + (grid ? ' grid' : '') + '">' + list.map(m => {
+    const round = c.rounds.find(r => r.beneficiaryId === m.id);
+    const done = round && round.status === "received";
+    const now = round && round.status === "collecting";
+    const label = round ? (done ? "استلم" : mstr(round.dueDate).split(" ")[0]) : "";
+    return '<div class="turn ' + (done?"done":"") + ' ' + (now?"now":"") + ' ' + (m.id===S.meId?"me":"") + '">' +
+      '<div class="line"></div>' +
+      '<div class="bub">' + (done ? "✓" : esc(m.name.trim().charAt(0))) + '</div>' +
+      '<div class="nm">' + esc(m.id===S.meId ? "أنت" : (canSee(c,"showNames") ? m.name.split(" ")[0] : "عضو " + m.position)) + '</div>' +
+      '<div class="mo">' + (now ? "دلوقتي" : label) + '</div></div>';
+  }).join("") + '</div>';
+}
+function chipsRow(c){
+  const cur = currentRound(c); if (!cur) return "";
+  const k = roundCounts(c, cur.no);
+  return '<div class="chips" style="margin-top:12px">' +
+    (k.confirmed ? '<span class="chip paid num">' + k.confirmed + ' مدفوع</span>' : '') +
+    (k.claimed ? '<span class="chip wait num">' + k.claimed + ' مستني تأكيد</span>' : '') +
+    (k.late && canSee(c,"showLate") ? '<span class="chip late num">' + k.late + ' متأخر</span>' : '') +
+    (k.due ? '<span class="chip due num">' + k.due + ' لسه</span>' : '') +
+  '</div>';
+}
+function myTurnCard(c){
+  const mine = c.members.find(m => m.id === S.meId); if (!mine) return "";
+  const round = c.rounds.find(r => r.beneficiaryId === S.meId); if (!round) return "";
+  const done = round.status === "received";
+  const left = daysLeft(round.dueDate);
+  return '<div class="card"><div class="row-between">' +
+    '<div style="display:flex;align-items:center;gap:12px"><div class="av" style="width:46px;height:46px;border-radius:14px">' + ic("calendar",22) + '</div>' +
+    '<div><div class="name">' + (done ? "استلمت دورك" : "دورك — " + mstr(round.dueDate)) + '</div>' +
+    '<div class="sub2">' + (done ? "القسط اتقفل" : "بعد " + (memberById(c, (c.members.find(m=>m.position===mine.position-1)||{}).id)||{}).name + " · فاضل " + Math.max(left,0) + " يوم") + '</div></div></div>' +
+    '<div style="text-align:left"><div class="big num" style="font-size:20px;color:var(--green)">' + money(payoutOf(c)) + '</div>' +
+    '<div class="tiny muted">هتستلمها</div></div></div></div>';
+}
+
+/* ---------------------------- لوحة الأمين ---------------------------- */
+function viewAdmin(id){
+  const c = circleById(id); if (!c) return viewHome();
+  if (!isAdmin(c)) return viewCircle(id);
+  const cur = currentRound(c);
+  const sel = (S.view[id] && S.view[id].month) || (cur ? cur.no : 1);
+  const round = c.rounds.find(r => r.no === sel) || c.rounds[0];
+  const list = c.installments.filter(i => i.roundNo === sel);
+  let confirmed = 0, claimed = 0, unpaid = 0, got = 0, want = 0;
+  list.forEach(i => { const st = eff(i);
+    if (st === "waived") return;
+    want += i.amount;
+    if (st==="confirmed"||st==="partial") { confirmed++; got += (i.confirmedTotal||0); }
+    else if (st==="claimed"||st==="pending"||st==="disputed") claimed++; else unpaid++; });
+  const pct = want ? Math.round(got/want*100) : 0;
+  const risky = riskMembers(c);
+  const exits = (c.exitRequests||[]).filter(x => x.status === "pending");
+  const unaccepted = c.members.filter(m => !hasAccepted(c, m.id));
+  let html = backHeader(isOwner(c) ? "لوحة الأمين" : "لوحة الأمين · " + adminName(c, S.meId), "#/circle/" + c.id);
+
+  if (risky.length) {
+    html += '<div class="card" style="background:#F7E4DA;border:1.5px solid #E8C4B0">' +
+      '<div class="row-between"><div class="name" style="color:#8a3a16">⚠ استلم دوره ومش بيدفع</div>' +
+      '<span class="tag" style="background:#fff;color:#8a3a16">' + risky.length + '</span></div>' +
+      risky.map(r => '<div class="mline" style="border-color:#E8C4B0"><div class="av" style="width:32px;height:32px;font-size:13px;background:#fff;color:#8a3a16">' + esc(r.m.name.trim().charAt(0)) + '</div>' +
+        '<div class="w"><b>' + esc(r.m.name) + '</b><span>استلم دور ' + r.got.no + ' (' + dstr(r.got.dueDate) + ') · متأخر ' + money(r.overdue) + ' ج.م من ' + dstr(r.oldest) + ' · والباقي عليه ' + money(r.unpaid) + ' ج.م في ' + r.openCount + ' قسط</span></div>' +
+        (canDo(c,"members") ? '<button class="btn sm" style="background:#8a3a16;padding:7px 10px" data-act="remind" data-id="' + c.id + '" data-mid="' + r.m.id + '">تذكير</button>' : '') + '</div>').join("") +
+      '<div class="tiny" style="color:#8a3a16;margin-top:8px">أخطر حالة في الجمعية: خد فلوسه ومفيش حاجة بتمنعه. التطبيق بيسجل ومابيحكمش — القرار ليك: تذكير، تعليق، أو تسوية مكتوبة.</div></div>';
+  }
+
+  if (exits.length) {
+    html += '<div class="section-title"><h3>طلبات خروج</h3><span class="tiny muted">' + exits.length + '</span></div>';
+    exits.forEach(x => { const m = memberById(c, x.mid); if (!m) return; const e = exitInfo(c, m);
+      html += '<div class="card"><div class="row-between"><div><div class="name">' + esc(m.name) + '</div>' +
+        '<div class="sub2">طلب خروج · ' + dstr(x.at) + (x.reason ? ' · ' + esc(x.reason) : '') + '</div></div>' +
+        (canDo(c,"members") ? '<button class="btn sm light" data-act="resolve-exit" data-id="' + c.id + '" data-xid="' + x.id + '">تسوية</button>' : '') + '</div>' +
+        '<div class="kpi"><div><b class="num">' + money(e.paid) + '</b><span>دفع</span></div>' +
+        '<div><b class="num">' + money(e.received) + '</b><span>استلم</span></div>' +
+        '<div><b class="num" style="color:' + (e.net >= 0 ? 'var(--green)' : 'var(--orange)') + '">' + money(e.net) + '</b><span>الصافي ليه</span></div></div></div>';
+    });
+  }
+
+  if (unaccepted.length) {
+    html += '<div class="card"><div class="row-between"><div class="name">اتفاق الجمعية</div>' +
+      '<a class="tiny" style="color:var(--green)" href="#/agree/' + c.id + '">اعرض ›</a></div>' +
+      '<div class="sub2">' + (c.members.length - unaccepted.length) + ' من ' + c.members.length + ' وافقوا · نسخة ' + (c.agreement.version||1) + '</div>' +
+      '<div class="tiny" style="color:var(--orange);margin-top:4px">لسه: ' + unaccepted.map(m => esc(m.name.split(" ")[0])).join("، ") + '</div></div>';
+  }
+
+  html += '<div class="card"><div class="row-between"><div><div class="sub2">الشهر</div>' +
+    '<select class="input" data-act="admin-month" data-id="' + c.id + '" style="margin-top:6px;padding:9px 12px;font-size:14px">' +
+    c.rounds.map(r => '<option value="' + r.no + '"' + (r.no===sel?" selected":"") + '>' + mstr(r.dueDate) + ' · دور ' + r.no + (r.status==="received"?" (استلم)":r.status==="collecting"?" (بيتحصّل)":"") + '</option>').join("") +
+    '</select></div><div style="text-align:left"><div class="sub2">المستلم</div><div class="name" style="font-size:13.5px">' + esc(adminName(c, round.beneficiaryId)) + '</div></div></div>' +
+    '<div class="hr"></div>' +
+    '<div class="row-between"><div class="name">محصّل ' + money(got) + ' من ' + money(want) + '</div><div class="name num" style="color:var(--green)">' + pct + '%</div></div>' +
+    '<div class="progress" style="background:#EDE7DA;margin-top:10px"><i style="width:' + pct + '%"></i></div>' +
+    '<div class="kpi"><div><b class="num" style="color:var(--green)">' + confirmed + '</b><span>دفعوا</span></div>' +
+    '<div><b class="num" style="color:#8a6a08">' + claimed + '</b><span>مستني تأكيد</span></div>' +
+    '<div><b class="num" style="color:var(--orange)">' + unpaid + '</b><span>لسه مدفعوش</span></div></div></div>';
+
+  html += '<div class="section-title"><h3>تفاصيل ' + mstr(round.dueDate) + '</h3><span class="tiny muted">' + list.length + ' عضو</span></div>';
+  html += '<div class="card">';
+  list.slice().sort((a,b)=>memberById(c,a.memberId).position - memberById(c,b.memberId).position).forEach(i => {
+    const m = memberById(c, i.memberId), p = paymentOf(c, i.id), st = eff(i);
+    const confirmedAmt = (p && (p.status==="confirmed"||p.status==="partial")) ? p.confirmedAmount : null;
+    html += '<div class="mline"><div class="av" style="width:32px;height:32px;font-size:13px">' + esc(m.name.trim().charAt(0)) + '</div>' +
+      '<div class="w"><b>' + esc(m.name) + (m.id===c.adminId?' · مالك':'') + (adminEntry(c,m.id)?' · أمين':'') + '</b><span>' +
+        (p ? methodLabel(p) + (p.reference ? ' · رقم ' + esc(p.reference) : '') + ' · سجّلها ' + dstr(p.claimedAt) +
+             (p.forWhomId && p.forWhomId !== p.payerId ? ' · بدل ' + esc(adminName(c, p.forWhomId)) : '') +
+             (p.confirmedAt ? ' · ' + proofLine(c, p) : ' · مستني تأكيد')
+           : (st==="late" ? 'متأخر ' + daysAgo(i.dueDate) + ' يوم' : 'لسه مدفعش')) + '</span></div>' +
+      '<div style="text-align:left"><div class="money-b num" style="font-size:13px">' + money(confirmedAmt == null ? i.amount : confirmedAmt) + '</div>' + stTag(i) + '</div></div>';
+  });
+  html += '</div>';
+
+  html += '<div class="section-title"><h3>كل الدفعات</h3><span class="tiny muted">' + c.payments.length + '</span></div>';
+  html += '<div class="card">' + c.payments.slice().reverse().map(p => {
+    const payer = memberById(c, p.payerId), rcv = memberById(c, p.receiverId);
+    const onBehalf = p.forWhomId && p.forWhomId !== p.payerId;
+    return '<div class="mline"><div class="w"><b>' + esc(payer?payer.name:"—") + ' → ' + esc(rcv?rcv.name:"—") + '</b>' +
+      '<span>' + methodLabel(p) + (p.reference ? ' · رقم ' + esc(p.reference) : ' · من غير رقم') + ' · ' + dstr(p.claimedAt) + (onBehalf ? ' · بدل ' + esc(adminName(c, p.forWhomId)) : '') + '</span>' +
+      '<span>' + (p.confirmedAt ? proofLine(c, p) : 'لسه مستني تأكيد') + '</span></div>' +
+      '<div style="text-align:left"><div class="money-b num" style="font-size:13px">' + money(p.confirmedAmount || p.claimedAmount) + '</div>' +
+      (p.status==="confirmed"?'<span class="tag t-confirmed">اتأكد</span>':p.status==="partial"?'<span class="tag t-partial">أقل</span>':'<span class="tag t-claimed">مستني</span>') + '</div></div>';
+  }).join("") + '</div>';
+
+  html += '<div class="section-title"><h3>الإجمالي لكل عضو</h3><span class="tiny muted">كل الشهور</span></div>';
+  html += '<div class="card"><div class="tiny muted" style="margin-bottom:8px;line-height:1.6">دفع = إجمالي اللي حوّله · استلم = اللي خده في دوره · فاضل = اللي لسه عليه لحد آخر الجمعية (من غير اللي دفعه ومستني تأكيد)</div>' +
+    '<table class="tbl" style="font-size:11.5px"><thead><tr><th>العضو</th><th>فاضل عليه</th><th>دفع</th><th>استلم</th><th>تأخير</th></tr></thead><tbody>' +
+    c.members.slice().filter(m => m.status !== "left").sort((a,b)=> (a.position||99)-(b.position||99)).map(m => { const t = totalsOf(c, m.id); const rem = remainingOf(c, m.id);
+      return '<tr><td>' + esc(mlabel(c, m)) + '</td>' +
+        '<td class="num" style="font-weight:700;color:' + (rem > 0 ? 'var(--orange)' : 'var(--green)') + '">' + (rem > 0 ? money(rem) : "خلص") + '</td>' +
+        '<td class="num">' + money(t.paid) + '</td>' +
+        '<td class="num">' + receivedLabel(c, m).replace("استلم ", "") + '</td>' +
+        '<td class="num">' + t.late + '</td></tr>'; }).join("") +
+    '</tbody></table></div>';
+
+  html += '<div class="row-btns no-print" style="flex-wrap:wrap"><button class="btn ghost sm" style="flex:1;padding:11px" data-act="print">طباعة الشهر</button>' +
+    '<a class="btn light sm" style="flex:1;padding:11px" href="#/admins/' + c.id + '">الأمناء</a>' +
+    (canDo(c,"visibility") ? '<a class="btn light sm" style="flex:1;padding:11px" href="#/vis/' + c.id + '">الظهور</a>' : '') + '</div>';
+  return html + nav("");
+}
+
+/* ---------------------------- اللي الأعضاء بيشوفوه ---------------------------- */
+function viewVis(id){
+  const c = circleById(id); if (!c) return viewHome();
+  if (!isAdmin(c)) return viewCircle(id);
+  if (!canDo(c, "visibility")) return backHeader("اللي الأعضاء بيشوفوه", "#/circle/" + c.id) + '<div class="card empty">الصلاحية دي مش معاك. الأمين اللي عيّنك يقدر يفتحها ليك.</div>' + nav("");
+  const v = visOf(c);
+  let html = backHeader("اللي الأعضاء بيشوفوه", "#/circle/" + c.id);
+  html += '<div class="card"><div class="note info">إنت كأمين بتشوف كل حاجة دايمًا. اللي تحت ده بيتحكم في الأعضاء بس، وبيتطبق على طول.</div>' +
+    '<div style="margin-top:6px">' + VIS_ROWS.map(r => '<label class="sw"><input type="checkbox" data-act="vis-toggle" data-id="' + c.id + '" data-k="' + r[0] + '"' + (v[r[0]]!==false?' checked':'') + '>' +
+      '<div class="t"><b>' + r[1] + '</b><span>' + r[2] + '</span></div></label>').join("") + '</div></div>';
+  html += '<div class="card" style="background:#FBF6EA;border:1px solid #EFE3C8"><div style="display:flex;gap:10px">' +
+    '<span style="color:#8a6a08;display:flex">' + ic("info",18) + '</span>' +
+    '<div class="sub2" style="color:#6b5206">حاجة واحدة مش بتتقفل: بيانات المستلم في الشهر الحالي (عنوانه أو رقمه) بتفضل ظاهرة للعضو اللي عليه القسط، عشان يقدر يحوّل. لو قفلت عناوين انستاباي، بتختفي من القايمة والكشوف بس.</div></div></div>';
+  html += '<div class="no-print"><a class="btn ghost" href="#/admin/' + c.id + '">رجوع للوحة الأمين</a></div>';
+  return html + nav("");
+}
+
+/* ---------------------------- الأمناء ---------------------------- */
+function viewAdmins(id){
+  const c = circleById(id); if (!c) return viewHome();
+  if (!isAdmin(c)) return viewCircle(id);
+  const owner = memberById(c, c.adminId);
+  let html = backHeader("أمناء الجمعية", "#/circle/" + c.id);
+  html += '<div class="card"><div class="note info">المالك بيشوف كل حاجة ويعمل كل حاجة. الأمين بيعمل اللي صلاحياته بتسمح. الأمين مايقدرش يشيل المالك ولا يغيّر صلاحياته، وكل حركة بتتسجل باسم صاحبها.</div></div>';
+  html += '<div class="card">';
+  html += '<div class="mline"><div class="av" style="width:34px;height:34px;font-size:13px">' + esc(owner.name.trim().charAt(0)) + '</div>' +
+    '<div class="w"><b>' + esc(owner.name) + ' · المالك</b><span>كل الصلاحيات · مش بيتشال ومش صلاحياته تتغير</span></div>' +
+    '<span class="tag t-confirmed">مالك</span></div>';
+  (c.admins||[]).forEach(a => {
+    const m = memberById(c, a.mid); if (!m) return;
+    const pp = permsOf(c, a.mid);
+    const on = PERM_ROWS.filter(r => pp[r[0]]).map(r => r[1]);
+    const canManage = canManageAdmin(c, a.mid);
+    html += '<div class="mline"' + (canManage ? ' data-act="admin-perms" data-id="' + c.id + '" data-mid="' + a.mid + '" style="cursor:pointer"' : '') + '>' +
+      '<div class="av" style="width:34px;height:34px;font-size:13px">' + esc(m.name.trim().charAt(0)) + '</div>' +
+      '<div class="w"><b>' + esc(m.name) + '</b><span>' + (on.length ? on.join(" · ") : "بدون صلاحيات") + '</span>' +
+      '<span class="tiny muted">عيّنه ' + esc(adminName(c, a.appointedBy)) + ' · ' + dstr(a.appointedAt) + '</span></div>' +
+      (canManage ? '<span class="tiny" style="color:var(--green)">تعديل ›</span>' : '<span class="tiny muted">مقفول</span>') + '</div>';
+  });
+  html += '</div>';
+  if (canDo(c, "appoint")) {
+    html += '<button class="btn" data-act="appoint" data-id="' + c.id + '">+ عيّن أمين جديد</button>';
+  } else {
+    html += '<div class="note">تعيين الأمناء صلاحية المالك. إنت شايف القايمة بس.</div>';
+  }
+  const acts = c.audit.filter(a => a.actorId !== c.adminId && adminEntry(c, a.actorId)).slice().reverse().slice(0, 10);
+  if (acts.length) {
+    html += '<div class="section-title"><h3>اللي عمله الأمناء</h3><span class="tiny muted">من السجل</span></div>';
+    html += '<div class="card">' + acts.map(a => '<div class="mline"><div class="w"><b>' + esc(a.action) + (a.detail ? ' · ' + esc(a.detail) : '') + '</b>' +
+      '<span>' + esc(adminName(c, a.actorId)) + ' · ' + dstr(a.at) + ' ' + new Date(a.at).toTimeString().slice(0,5) + '</span></div>' +
+      (a.ref && isOwner(c) ? '<button class="btn sm light" data-act="undo" data-id="' + c.id + '" data-aid="' + esc(a.id||"") + '">رجّع</button>' : '') + '</div>').join("") + '</div>';
+    html += '<div class="tiny muted">«رجّع» بيشتغل على اللي بيتصلح (فتح جمعية اتقفلت، إلغاء تعليق). الدفعات مابتمسحش — بتتسجل وبتتراجع بالأتفاق.</div>';
+  }
+  return html + nav("");
+}
+function viewAdminPerms(id, mid){
+  const c = circleById(id); if (!c) return viewHome();
+  if (!isAdmin(c)) return viewCircle(id);
+  if (!canManageAdmin(c, mid)) return viewAdmins(id);
+  if (mid === c.adminId) return backHeader("صلاحيات المالك", "#/admins/" + c.id) + '<div class="card empty">صلاحيات المالك ثابتة ومش بتتغير ولا بتتشال.</div>' + nav("");
+  const m = memberById(c, mid), e = adminEntry(c, mid);
+  if (!m || !e) return viewAdmins(id);
+  const pp = permsOf(c, mid);
+  let html = backHeader("صلاحيات " + m.name.split(" ")[0], "#/admins/" + c.id);
+  html += '<div class="card"><div class="row"><div class="av" style="width:44px;height:44px">' + esc(m.name.trim().charAt(0)) + '</div>' +
+    '<div class="grow"><div class="name">' + esc(m.name) + '</div><div class="sub2">أمين من ' + dstr(e.appointedAt) + ' · عيّنه ' + esc(adminName(c, e.appointedBy)) + '</div></div></div>' +
+    '<div style="margin-top:6px">' + PERM_ROWS.map(r => '<label class="sw"><input type="checkbox" data-act="perm-toggle" data-id="' + c.id + '" data-mid="' + mid + '" data-k="' + r[0] + '"' + (pp[r[0]]?' checked':'') + '>' +
+      '<div class="t"><b>' + r[1] + '</b><span>' + r[2] + '</span></div></label>').join("") + '</div></div>';
+  html += '<div class="note" style="margin-bottom:14px">المالك دايمًا بيشوف اللي الأمين عمله وبيقدر يرجّعه من السجل. الأمين مايقدرش يشيل المالك ولا يغيّر صلاحياته.</div>';
+  html += '<button class="btn danger" data-act="unappoint" data-id="' + c.id + '" data-mid="' + mid + '">شيل تعيينه أمين</button>';
+  return html + nav("");
+}
+
+/* ---------------------------- اتفاق الجمعية ---------------------------- */
+function viewAgree(id){
+  const c = circleById(id); if (!c) return viewHome();
+  const terms = agreementTerms(c);
+  const acc = hasAccepted(c, S.meId);
+  const mine = ((c.agreement||{}).acceptedBy||[]).find(x => x.mid === S.meId && x.version === (c.agreement.version||1));
+  const curV = c.agreement.version || 1;
+  let html = backHeader("اتفاق " + c.name, "#/circle/" + c.id);
+  html += '<div class="card"><div class="row-between"><div class="sub2">نسخة ' + curV + ' · ' + membersWord(c.membersCount) + '</div>' +
+    (acc ? '<span class="tag t-confirmed">وافقت ' + dstr(mine.at) + '</span>' : '<span class="tag t-claimed">لسه ما وافقتش</span>') + '</div>' +
+    '<div class="hr"></div>' + terms.map((t,i) => '<div style="display:flex;gap:8px;margin-bottom:10px">' +
+      '<span class="tiny muted num" style="flex:0 0 16px;padding-top:2px">' + (i+1) + '</span><div class="small">' + esc(t) + '</div></div>').join("") +
+    (acc ? '' : '<button class="btn" data-act="accept-agree" data-id="' + c.id + '">أوافق على الاتفاق</button>') + '</div>';
+  const older = ((c.agreement || {}).versions || []).filter(v => v.version < curV).sort((a,b) => b.version - a.version);
+  if (older.length) {
+    html += '<div class="card"><div class="name" style="margin-bottom:6px">النسخ القديمة</div>' +
+      '<div class="tiny muted" style="margin-bottom:8px">النص القديم محفوظ زي ما هو، والقبول القديم مابيتغيرش. أي نسخة جديدة محتاجة موافقة من جديد.</div>' +
+      older.map(v => { const acc = ((c.agreement.acceptedBy||[]).filter(x => x.version === v.version)).length;
+        return '<div class="mline" data-act="old-version" data-id="' + c.id + '" data-v="' + v.version + '" style="cursor:pointer">' +
+          '<div class="w"><b>نسخة ' + v.version + '</b><span>' + dstr(v.at) + ' · وافق عليها ' + acc + ' من ' + c.members.length + '</span></div>' +
+          '<span class="tiny" style="color:var(--green)">اقرا ›</span></div>'; }).join("") + '</div>';
+  }
+  if (isAdmin(c)) {
+    html += '<div class="section-title"><h3>مين وافق</h3><span class="tiny muted">' + ((c.agreement.acceptedBy||[]).filter(x=>x.version===(c.agreement.version||1)).length) + ' من ' + c.members.length + '</span></div>';
+    html += '<div class="card">' + c.members.map(m => { const a = ((c.agreement||{}).acceptedBy||[]).find(x => x.mid===m.id && x.version===(c.agreement.version||1));
+      return '<div class="mline"><div class="w"><b>' + esc(m.name) + '</b><span>' + (a ? 'وافق ' + dstr(a.at) + ' ' + new Date(a.at).toTimeString().slice(0,5) : 'لسه') + '</span></div>' +
+        (a ? '<span class="tag t-confirmed">✓</span>' : '<span class="tag t-claimed">مستني</span>') + '</div>'; }).join("") + '</div>';
+    html += '<div class="card"><div class="name" style="margin-bottom:6px">شرط إضافي (اختياري)</div>' +
+      '<div class="sub2">بيتكتب في الاتفاق وبيوافق عليه الكل. لو اتغير، بيتعمل نسخة جديدة والكل بيوافق عليها من جديد.</div>' +
+      '<div class="field" style="margin-top:10px"><input class="input" id="agreeClause" value="' + esc((c.agreement||{}).clause||"") + '" placeholder="مثال: أي عضو يتأخر شهرين يتعلّق استلامه"></div>' +
+      '<button class="btn ghost" data-act="save-clause" data-id="' + c.id + '">حفظ الشرط</button></div>';
+  }
+  return html + nav("");
+}
+
+/* ---------------------------- الرئيسية ---------------------------- */
+function nextDueOf(c, mid){
+  return c.installments.filter(i => i.memberId === mid && (eff(i)==="due"||eff(i)==="late"))
+    .sort((a,b) => a.roundNo - b.roundNo)[0] || null;
+}
+function circleSummary(c){
+  const cur = currentRound(c);
+  const ben = cur ? memberById(c, cur.beneficiaryId) : null;
+  const total = c.rounds.length || c.membersCount;
+  const done = receivedCount(c);
+  const pct = total ? Math.round(done/total*100) : 0;
+  const st = c.status==="active"?"شغّالة":c.status==="draft"?"مسودة":c.status==="completed"?"خلصت":"متوقفة";
+  return '<a href="#/circle/' + c.id + '" class="card" style="display:block">' +
+    '<div class="row-between"><div class="name">' + esc(c.name) + '</div>' +
+    '<span class="tag t-confirmed">' + st + '</span></div>' +
+    '<div class="sub2 num" style="margin-top:3px">القسط ' + money(c.installment) + ' ج.م · ' + membersWord(c.membersCount) + ' · ' + total + ' شهور</div>' +
+    '<div class="progress" style="background:#EDE7DA;margin-top:10px"><i style="width:' + pct + '%"></i></div>' +
+    '<div class="plabels" style="color:var(--muted)"><span>خلصنا ' + done + ' من ' + total + '</span>' +
+    '<span>' + (cur ? (ben ? (ben.id===S.meId?"الشهر ده ليك": "الشهر ده لـ " + esc(ben.name.split(" ")[0])) : "") + " · " + dstr(cur.dueDate) : "") + '</span></div></a>';
+}
+function timelineCard(c){
+  const cur = currentRound(c);
+  const mine = c.rounds.find(r => r.beneficiaryId === S.meId);
+  const mePos = meIn(c) ? meIn(c).position : 0;
+  let when = "دورك لسه متعرفش";
+  if (mine) {
+    if (mine.status === "received") when = "استلمت دورك " + dstr(mine.receivedAt || mine.dueDate);
+    else when = "دورك " + mstr(mine.dueDate) + " · فاضل " + Math.max(daysLeft(mine.dueDate),0) + " يوم";
+  }
+  return '<div class="card"><div class="row-between" style="margin-bottom:2px">' +
+    '<div class="name">دور مين؟</div>' +
+    '<a class="tiny" style="color:var(--green);font-weight:600" href="#/circle/' + c.id + '">التفاصيل ›</a></div>' +
+    '<div class="sub2" style="margin-bottom:10px">' + (cur ? "الشهر ده بياخدها " + esc(mlabel(c, memberById(c, cur.beneficiaryId))) + " · " + dstr(cur.dueDate) : "لسه مفيش أدوار") +
+    ' · دورك رقم ' + mePos + '</div>' +
+    turnBar(c, true) + '<div class="tiny" style="color:var(--green);font-weight:700;margin-top:10px">' + esc(when) + '</div>' +
+    chipsRow(c) + '</div>';
+}
+function primaryCard(c){
+  const due = myDueInstallment(c);
+  if (due) return dueCard(c);
+  const total = payoutOf(c);
+  const round = c.rounds.find(r => r.beneficiaryId === S.meId);
+  if (round && round.status === "received") {
+    const nd = nextDueOf(c, S.meId);
+    return '<div class="duo"><div class="row-between"><div class="name">استلمت دورك</div><span class="tag t-confirmed">خلصت</span></div>' +
+      '<div class="row-between" style="margin-top:6px"><div class="amt num">' + money(total) + '</div>' +
+      '<div style="text-align:left"><div class="sub2 num">استلمتها ' + dstr(round.receivedAt || round.dueDate) + '</div><div class="tiny muted">' + esc(c.name) + '</div></div></div>' +
+      '<div class="note info" style="margin-top:12px">' + (nd ? "مفيش حاجة عليك دلوقتي. أقرب قسط " + dstr(nd.dueDate) + " · " + money(nd.amount) + " ج.م." : "مفيش حاجة عليك.") + '</div>' +
+      '<a class="btn light" style="margin-top:10px" href="#/statement/' + c.id + '/' + S.meId + '">كشف حسابي</a></div>';
+  }
+  if (round) {
+    const left = daysLeft(round.dueDate);
+    const nd = nextDueOf(c, S.meId);
+    return '<div class="duo"><div class="row-between"><div class="name">دورك جاي</div>' +
+      '<span class="tag ' + (left<=7?'t-claimed':'t-confirmed') + '">' + (left > 0 ? "فاضل " + left + " يوم" : "النهاردة") + '</span></div>' +
+      '<div class="row-between" style="margin-top:6px"><div class="amt num">' + money(total) + ' <span class="tiny muted">ج.م</span></div>' +
+      '<div style="text-align:left"><div class="sub2 num">' + mstr(round.dueDate) + '</div><div class="tiny muted">' + esc(c.name) + '</div></div></div>' +
+      '<div class="note info" style="margin-top:12px">' + (nd ? "عليك قسط " + dstr(nd.dueDate) + " · " + money(nd.amount) + " ج.م. ولما يجي دورك بتستلم " + money(total) + " ج.م." : "لما يجي دورك بتستلم " + money(total) + " ج.م.") + '</div>' +
+      '<a class="btn ghost" style="margin-top:10px" href="#/circle/' + c.id + '">شوف الجمعية</a></div>';
+  }
+  return "";
+}
+function viewHome(){
+  const circles = activeCircles();
+  let pending = 0;
+  circles.forEach(c => pending += paymentsToMe(c).length);
+  let html = header(APP.name, APP.tagline, { install: true });
+
+  const withDue = circles.slice().sort((a,b) => (myDueInstallment(b)?1:0) - (myDueInstallment(a)?1:0));
+  withDue.forEach(c => { const pc = primaryCard(c); if (pc) html += pc; });
+  circles.forEach(c => { html += timelineCard(c); });
+  if (pending) html += '<a href="#/confirm" class="card" style="display:flex;align-items:center;gap:12px;background:var(--gold-soft);border:1px solid #EFD9A0">' +
+    '<span style="color:#8a6a08;display:flex">' + ic("send",20) + '</span><div class="grow"><div class="name">عندك ' + pending + ' دفعة مستنية تأكيد</div><div class="sub2">حد قال إنه حوّل أو دفع كاش — أكّد الاستلام</div></div><span style="color:#8a6a08">‹</span></a>';
+  circles.forEach(c => {
+    if (c.status !== "draft" && !hasAccepted(c, S.meId)) {
+      html += '<a href="#/agree/' + c.id + '" class="card" style="display:flex;align-items:center;gap:12px;background:var(--gold-soft);border:1px solid #EFD9A0">' +
+        '<span style="color:#8a6a08;display:flex">' + ic("info",20) + '</span><div class="grow"><div class="name">وافق على اتفاق ' + esc(c.name) + '</div>' +
+        '<div class="sub2">اتفاق مكتوب بيوافق عليه كل الأعضاء</div></div><span style="color:#8a6a08">‹</span></a>';
+    }
+  });
+  circles.forEach(c => {
+    if (!isAdmin(c)) return;
+    const risky = riskMembers(c);
+    if (!risky.length) return;
+    html += '<a href="#/admin/' + c.id + '" class="card" style="display:flex;align-items:center;gap:12px;background:#F7E4DA;border:1px solid #E8C4B0">' +
+      '<span style="color:#8a3a16;display:flex">' + ic("info",20) + '</span><div class="grow"><div class="name" style="color:#8a3a16">' + risky.length + ' استلم ومش بيدفع</div>' +
+      '<div class="sub2" style="color:#8a3a16">' + esc(risky.map(r=>r.m.name.split(" ")[0]).join("، ")) + ' · متأخر ' + money(risky.reduce((a,r)=>a+r.overdue,0)) + ' ج.م</div></div><span style="color:#8a3a16">‹</span></a>';
+  });
+  if (!circles.length) {
+    html += '<div class="card empty"><div style="font-size:34px">📒</div><p>لسه مفيش جمعية.<br>اعمل واحدة، وابعت الكود لأصحابك.</p><a class="btn" href="#/create">اعمل جمعية</a></div>';
+  }
+  if (circles.length) html += '<div class="section-title"><h3>جمعياتي</h3></div>';
+  circles.forEach(c => { html += circleSummary(c); });
+  return html + nav("home");
+}
+
+/* ---------------------------- شاشة الجمعية ---------------------------- */
+function viewCircle(id){
+  const c = circleById(id); if (!c) return viewHome();
+  const tab = (S.view[id] && S.view[id].tab) || "members";
+  const adm = isAdmin(c);
+  let html = backHeader(c.name, "#/home");
+  html += heroCard(c, false);
+  const d = dueCard(c); if (d) html += d;
+
+  if (adm) {
+    html += '<div class="row-btns" style="margin:-2px 0 14px">' +
+      '<a class="btn light sm" style="flex:1;padding:11px" href="#/admin/' + c.id + '">' + ic("grid",15) + ' لوحة الأمين</a>' +
+      '<a class="btn light sm" style="flex:1;padding:11px" href="#/admins/' + c.id + '">' + ic("user",15) + ' الأمناء</a></div>';
+  }
+  html += myTurnCard(c);
+
+  const toMe = paymentsToMe(c).length;
+  if (toMe) html += '<a href="#/confirm" class="card" style="display:flex;align-items:center;gap:12px;background:var(--gold-soft);border:1px solid #EFD9A0">' +
+    '<span style="color:#8a6a08;display:flex">' + ic("send",20) + '</span><div class="grow"><div class="name">' + toMe + ' دفعة مستنية تأكيدك</div>' +
+    '<div class="sub2">حد قال إنه حوّل أو دفع كاش — أكّد الاستلام</div></div><span style="color:#8a6a08">‹</span></a>';
+
+  if (!hasAccepted(c, S.meId) && c.status !== "draft") {
+    html += '<a href="#/agree/' + c.id + '" class="card" style="display:flex;align-items:center;gap:12px;background:var(--gold-soft);border:1px solid #EFD9A0">' +
+      '<span style="color:#8a6a08;display:flex">' + ic("info",20) + '</span><div class="grow"><div class="name">لسه ما وافقتش على الاتفاق</div>' +
+      '<div class="sub2">اقرأ شروط الجمعية ووافق — ده اللي بيحمي الكل بعدين</div></div><span style="color:#8a6a08">‹</span></a>';
+  }
+
+  if (canSee(c, "showMemberList")) {
+    html += '<div class="card"><div class="section-title" style="margin:0 0 6px"><h3>دور مين؟</h3>' +
+      '<a href="#/statement/' + c.id + '/' + S.meId + '">كشف حسابي ›</a></div>' + turnBar(c) + chipsRow(c) + '</div>';
+  } else {
+    html += '<div class="card"><div class="row-between"><div><div class="sub2">كشفك</div><div class="name">دورك رقم ' + (meIn(c) ? meIn(c).position : "—") + '</div></div>' +
+      '<a class="btn sm light" href="#/statement/' + c.id + '/' + S.meId + '">كشف حسابي ›</a></div>' +
+      '<div class="tiny muted" style="margin-top:8px">الأمين قافل قايمة الأعضاء والأدوار عن الأعضاء.</div></div>';
+  }
+
+  if (c.status === "draft") {
+    html += '<div class="card"><div class="note info">الجمعية مسودة. ضم الأعضاء بالأرقام أو ابعت الكود، وبعدين ابدأ.</div>' +
+      '<div class="row-between" style="margin-top:12px"><div class="sub2">كود الدعوة</div><div class="name num" style="letter-spacing:2px">' + esc(c.inviteCode) + '</div>' +
+      '<button class="btn sm light" data-act="copy" data-copy="' + esc(c.inviteCode) + '">انسخ</button></div>' +
+      '<div style="margin-top:12px"><button class="btn" data-act="start-circle" data-id="' + c.id + '">ابدأ الجمعية</button></div></div>';
+  }
+  html += '<div class="tabs">' +
+    '<button class="' + (tab==="members"?"on":"") + '" data-act="tab" data-id="' + c.id + '" data-tab="members">الأعضاء</button>' +
+    '<button class="' + (tab==="payments"?"on":"") + '" data-act="tab" data-id="' + c.id + '" data-tab="payments">دفعات الشهر</button>' +
+    '<button class="' + (tab==="log"?"on":"") + '" data-act="tab" data-id="' + c.id + '" data-tab="log">السجل</button>' +
+  '</div>';
+  if (tab === "members") html += membersTab(c, adm);
+  else if (tab === "payments") html += monthPaymentsTab(c);
+  else html += logTab(c);
+
+  html += '<div class="row-btns" style="margin-top:6px"><a class="btn ghost sm" style="flex:1;padding:11px" href="#/agree/' + c.id + '">اتفاق الجمعية</a>' +
+    (c.status !== "completed" ? '<button class="btn light sm" style="flex:1;padding:11px" data-act="exit-req" data-id="' + c.id + '">طلب خروج</button>' : '') + '</div>';
+  return html + nav("");
+}
+function membersTab(c, iAmAdmin){
+  const showList = canSee(c, "showMemberList");
+  const all = c.members.slice();
+  const active = all.filter(m => m.status !== "left").sort((a,b) => (a.position||99) - (b.position||99));
+  const gone = all.filter(m => m.status === "left").sort((a,b) => new Date(b.leftAt||0) - new Date(a.leftAt||0));
+  const showMoney = canSee(c, "showAmounts");
+  const showLate = canSee(c, "showLate");
+  const canMembers = iAmAdmin && canDo(c, "members");
+  const canOrder = iAmAdmin && canDo(c, "order");
+  const canClose = iAmAdmin && canDo(c, "close");
+  let html = "";
+  if (!showList) {
+    const meRow = all.find(m => m.id === S.meId);
+    return '<div class="card"><div class="note">الأمين قافل قايمة الأعضاء. إنت شايف دورك وحسابك بس.</div>' +
+      (meRow ? '<div class="row" style="border:0"><div class="av">' + esc(meRow.name.trim().charAt(0)) + '</div>' +
+        '<div class="grow"><div class="name">' + esc(meRow.name) + ' (أنت)</div><div class="sub2">' + (meRow.status === "left" ? "خرجت" : "دور " + meRow.position) + '</div></div></div>' : '') + '</div>';
+  }
+  html += '<div class="card">';
+  html += '<div class="row-between" style="padding:0 0 10px;border-bottom:1px solid var(--line);margin-bottom:2px">' +
+    '<div class="sub2">' + membersWord(active.length) + (gone.length ? ' · ' + (gone.length === 1 ? "واحد خرج واستبدل" : gone.length + " خرجوا واستبدلوا") : '') + '</div>' +
+    '<div class="tiny muted">' + (active.length ? "الأدوار 1 – " + active.length : "") + '</div></div>';
+  active.forEach(m => {
+    const t = totalsOf(c, m.id);
+    html += '<div class="row"><div class="av">' + esc(m.name.trim().charAt(0)) + '</div>' +
+      '<div class="grow"><div class="name">' + esc(mlabel(c, m)) + (m.role==="admin"?' <span class="tiny muted">· أمين</span>':'') + (adminEntry(c,m.id)?' <span class="tiny muted">· أمين</span>':'') + '</div>' +
+      (canSee(c,"showInstapay") ? '<div class="sub2" dir="ltr">' + addrHTML(m.instapay) + '</div>' : '') +
+      (canSee(c,"showPhones") ? '<div class="sub2 num" dir="ltr">' + esc(m.phone) + '</div>' : '') +
+      (m.tookOverFromName ? '<div class="tiny" style="color:var(--green)">خد مكان ' + esc(m.tookOverFromName) + ' · ' + dstr(m.tookOverAt) +
+        (m.inheritedRounds && m.inheritedRounds.length ? ' · عليه أقساط ' + m.inheritedRounds.join('، ') : ' · ماعليهوش أقساط موروثة') + '</div>' : '') +
+      (m.settledBeforeRounds && m.settledBeforeRounds.length ? '<div class="tiny muted">شهور مسددة قبل ما يجي: ' + m.settledBeforeRounds.join('، ') + '</div>' : '') + '</div>' +
+      '<div style="text-align:left"><div class="tiny muted">دور ' + m.position + '</div>' +
+      (showLate ? (t.late ? '<span class="tag t-late num">' + t.late + ' تأخير</span>' : '<span class="tag t-confirmed">منتظم</span>') : '') +
+      (showMoney ? '<div class="tiny muted num" style="margin-top:2px">دفع ' + money(t.paid) + '</div>' : '') + '</div></div>';
+    if (canMembers && m.id !== c.adminId) {
+      html += '<div class="row-btns" style="justify-content:flex-end;margin:-4px 0 10px">' +
+        '<button class="btn sm light" data-act="remind" data-id="' + c.id + '" data-mid="' + m.id + '">تذكير</button>' +
+        '<button class="btn sm light" data-act="suspend" data-id="' + c.id + '" data-mid="' + m.id + '">' + (m.suspended?"إلغاء تعليق الدور":"تعليق الدور") + '</button>' +
+        '<a class="btn sm light" href="#/statement/' + c.id + '/' + m.id + '">كشفه</a></div>';
+    }
+  });
+  html += '</div>';
+  if (gone.length) {
+    html += '<div class="card" style="background:#F3EDE1;border-color:#E3D8C4">' +
+      '<div class="sub2" style="margin-bottom:4px">خرجوا — الأرقام محفوظة، والدور بقى مع اللي جاي مكانهم</div>';
+    gone.forEach(m => {
+      const t = totalsOf(c, m.id);
+      html += '<div class="row" style="border-bottom:0;padding-bottom:4px"><div class="av" style="background:#E3D8C4;color:#6b6250">' + esc(m.name.trim().charAt(0)) + '</div>' +
+        '<div class="grow"><div class="name" style="color:#6b6250">' + esc(m.name) + '</div>' +
+        '<div class="sub2">خرج ' + dstr(m.leftAt) + ' · كان دور ' + (m.formerPosition || "—") + '</div>' +
+        '<div class="tiny muted num">دفع ' + money(t.paid) + ' · ' + receivedLabel(c, m) + ' · الصافي ' + money(t.paid - t.received) + '</div>' +
+        (m.receivedNote ? '<div class="tiny muted">' + esc(m.receivedNote) + '</div>' : '') + '</div>' +
+        '<a class="btn sm light" href="#/statement/' + c.id + '/' + m.id + '">كشفه</a></div>';
+    });
+    html += '</div>';
+  }
+  if (iAmAdmin) {
+    html += '<div class="card"><div class="section-title" style="margin:0 0 8px"><h3>إدارة</h3></div>' +
+      '<div class="row-btns" style="flex-wrap:wrap">' +
+      (canMembers ? '<button class="btn sm ghost" data-act="add-member" data-id="' + c.id + '">+ عضو بالرقم</button>' +
+      '<button class="btn sm ghost" data-act="invite" data-id="' + c.id + '">كود الدعوة</button>' : '') +
+      (canOrder ? '<button class="btn sm ghost" data-act="order" data-id="' + c.id + '">تغيير الترتيب</button>' : '') +
+      (canClose ? '<a class="btn sm ghost" href="#/close/' + c.id + '">إغلاق ومحضر</a>' : '') +
+      '<a class="btn sm ghost" href="#/admins/' + c.id + '">الأمناء</a>' +
+      (canDo(c,"visibility") ? '<a class="btn sm ghost" href="#/vis/' + c.id + '">اللي الأعضاء بيشوفوه</a>' : '') +
+      '</div>' +
+      (c.joinRequests && c.joinRequests.length ? '<div class="hr"></div><div class="sub2">طلبات انضمام: ' + c.joinRequests.length + '</div>' +
+        c.joinRequests.map(j => '<div class="row"><div class="grow"><div class="name">' + esc(j.name) + '</div><div class="sub2 num" dir="ltr">' + esc(j.instapay) + '</div></div>' +
+        '<button class="btn sm" data-act="approve-join" data-id="' + c.id + '" data-jid="' + j.id + '">موافقة</button>' +
+        '<button class="btn sm light" data-act="reject-join" data-id="' + c.id + '" data-jid="' + j.id + '">رفض</button></div>').join("") : "") +
+      '</div>';
+  }
+  return html;
+}
+function monthPaymentsTab(c){
+  const cur = currentRound(c); if (!cur) return '<div class="card empty">لسه مفيش أدوار.</div>';
+  if (!canSee(c, "showMemberList")) return '<div class="card empty">الأمين قافل دفعات الشهر عن الأعضاء. تقدر تشوف قسطك في كشف حسابك.</div>';
+  const list = c.installments.filter(i => i.roundNo === cur.no);
+  const showMoney = canSee(c, "showAmounts");
+  const showLate = canSee(c, "showLate");
+  let html = '<div class="card"><div class="sub2" style="margin-bottom:6px">قسط ' + mstr(cur.dueDate) + (showMoney ? ' · ' + money(c.installment) + ' ج.م لكل عضو' : '') + '</div>';
+  list.slice().sort((a,b)=> (memberById(c,a.memberId).position - memberById(c,b.memberId).position)).forEach(i => {
+    const m = memberById(c, i.memberId), p = paymentOf(c, i.id), st = eff(i);
+    const isMe = m.id === S.meId;
+    html += '<div class="row"><div class="av">' + esc(m.name.trim().charAt(0)) + '</div>' +
+      '<div class="grow"><div class="name">' + esc(mlabel(c, m)) + '</div>' +
+      '<div class="sub2">' + (isMe || showMoney ?
+        (p ? methodLabel(p) + (p.reference ? " · رقم <span class='num'>" + esc(p.reference) + "</span>" : "") + (p.confirmedAt ? " · " + proofLine(c,p) : " · مستني تأكيد") :
+             (st==="late" && showLate ? "متأخر " + daysAgo(i.dueDate) + " يوم" : (st==="late" ? "لسه مدفعش" : "مستحق " + dstr(i.dueDate))))
+        : "—") + '</div></div>' +
+      stTag(i) + '</div>';
+  });
+  return html + '</div>';
+}
+function logTab(c){
+  const rows = c.events.slice().reverse().slice(0, 40);
+  if (!rows.length) return '<div class="card empty">مفيش حركات لسه.</div>';
+  return '<div class="card">' + rows.map(e => {
+    const m = memberById(c, e.actorId) || {name:"النظام"};
+    return '<div class="row"><div class="grow"><div class="name" style="font-size:13.5px">' + esc(e.action) + ' · ' + esc(e.detail||"") + '</div>' +
+      '<div class="sub2">' + esc(m.name) + ' · ' + dstr(e.at) + ' ' + new Date(e.at).toTimeString().slice(0,5) + '</div></div></div>';
+  }).join("") + '</div>';
+}
+
+/* ---------------------------- شاشة الدفع ---------------------------- */
+function viewPay(instId){
+  let c = null, inst = null;
+  S.circles.forEach(x => { const i = x.installments.find(y => y.id === instId); if (i) { c = x; inst = i; } });
+  if (!inst) return viewHome();
+  const rec = memberById(c, inst.receiverId);
+  const st = eff(inst);
+  const p = paymentOf(c, inst.id);
+  const method = S.payMethod === "cash" ? "cash" : "transfer";
+  const round = c.rounds.find(r => r.no === inst.roundNo);
+  const payTo = (round && round.payTo) || (rec ? snapPayTo(rec, inst.dueDate) : null);
+  const mine = inst.memberId === S.meId;
+  const owner = memberById(c, inst.memberId);
+  let html = backHeader("قسط " + MONTHS[new Date(inst.dueDate).getMonth()] + " · " + c.name, "#/circle/" + c.id);
+
+  if (st !== "due" && st !== "late") {
+    html += '<div class="card"><div class="row-between"><div><div class="name">' + (p ? methodLabel(p) : "") + ' · قسط ' + mstr(inst.dueDate) + '</div>' +
+      '<div class="sub2">' + (p ? (p.reference ? "رقم العملية <span class='num'>" + esc(p.reference) + "</span> · " : "") + dstr(p.claimedAt) + (waitNote(inst) ? " · " + waitNote(inst) : "") : "") + '</div></div>' + stTag(inst) + '</div>' +
+      (p ? '<div class="row-between" style="margin-top:10px"><div class="big num" style="font-size:24px">' + money(p.confirmedAmount != null ? p.confirmedAmount : p.claimedAmount) + ' <span class="tiny muted">ج.م</span></div>' +
+        '<div style="text-align:left"><div class="sub2">' + (p.forWhomId && p.payerId !== p.forWhomId ? "بدل " + esc(adminName(c, p.forWhomId)) : "قسط " + mstr(inst.dueDate)) + '</div>' +
+        '<div class="tiny muted">' + (p.reference ? "رقم " + esc(p.reference) : "كاش من غير رقم") + '</div></div></div>' +
+        (p.note ? '<div class="note" style="margin-top:10px">ملاحظتك: ' + esc(p.note) + '</div>' : '') +
+        (p.paidTo ? '<div class="tiny muted" style="margin-top:8px">العنوان المسجل وقتها: <span class="num" dir="ltr">' + esc(p.paidTo.instapay) + '</span></div>' : '') : '') ;
+    if (p && p.forWhomId && p.forWhomId !== p.payerId) html += '<div class="note" style="margin-top:10px">دفعها ' + esc(adminName(c, p.payerId)) + ' بدل ' + esc(adminName(c, p.forWhomId)) + '.</div>';
+    if (p && p.paidTo) html += '<div class="note" style="margin-top:10px">التحويل كان على العنوان المسجل وقتها: <span class="num" dir="ltr">' + esc(p.paidTo.instapay) + '</span></div>';
+    if (st === "claimed" || st === "pending") html += '<div class="note" style="margin-top:10px">' + esc(rec.name) + ' هو اللي بيأكد إنه استلم. لحد ما يأكد، الدفعة مستنية تأكيد ومابتتحسبش متأخرة عليك.</div>';
+    if (st === "confirmed") html += '<div class="note info" style="margin-top:10px">اتأكد الاستلام. القسط خلص.' + (p ? '<br><span class="tiny">' + proofLine(c, p) + '</span>' : '') + '</div>';
+    if (st === "partial") html += '<div class="note warn" style="margin-top:10px">المستلم أكّد ' + money(inst.confirmedTotal) + ' ج.م من ' + money(inst.amount) + ' ج.م. الفارق ' + money(inst.amount - inst.confirmedTotal) + ' ج.م لسه على القسط.</div>';
+    html += '</div>';
+    if (st === "confirmed" || st === "partial") html += '<a class="btn ghost" href="#/statement/' + c.id + '/' + inst.memberId + '">شوف الكشف</a>';
+    return html + nav("");
+  }
+
+  if (!mine && owner) {
+    const myIns = c.installments.find(i => i.roundNo === inst.roundNo && i.memberId === S.meId);
+    html += '<div class="card" style="background:var(--green-soft);border:1px solid #CFE2D9"><div class="row" style="border:0;padding:0">' +
+      '<div class="av" style="background:#fff">' + esc(owner.name.trim().charAt(0)) + '</div><div class="grow"><div class="name">بتسجل دفعة بدل ' + esc(owner.name) + '</div>' +
+      '<div class="sub2">القسط ده على ' + esc(owner.name.split(" ")[0]) + ' · الدفعة بتتسجل باسمك إنت</div></div>' +
+      (myIns ? '<a class="btn sm light" href="#/pay/' + myIns.id + '">قسطي أنا</a>' : '') + '</div></div>';
+  }
+
+  html += '<div class="card"><div class="sub2">قسط ' + mstr(inst.dueDate) + ' بيروح لـ</div>' +
+    '<div class="row" style="border:0;padding-bottom:0"><div class="av">' + esc(rec.name.trim().charAt(0)) + '</div>' +
+    '<div class="grow"><div class="name">' + esc(rec.name) + '</div><div class="sub2">هو اللي بياخد الـ' + money(payoutOf(c)) + ' الشهر ده</div></div>' +
+    '<div style="text-align:left"><div class="big num" style="font-size:22px">' + money(inst.amount) + '</div><div class="tiny muted">ج.م</div></div></div>' +
+    '<div class="hr"></div><div class="row-between"><span class="sub2 num">مستحق ' + dstr(inst.dueDate) + '</span>' +
+    '<span class="sub2 num" style="color:' + (daysLeft(inst.dueDate) < 3 ? 'var(--orange)' : 'var(--muted)') + '">' + (daysLeft(inst.dueDate) >= 0 ? "فاضل " + daysLeft(inst.dueDate) + " يوم" : "متأخر " + daysAgo(inst.dueDate) + " يوم") + '</span></div></div>';
+
+  html += '<div class="card"><div class="name" style="margin-bottom:10px">إزاي دفعت؟</div>' +
+    '<div class="choices" style="grid-template-columns:1fr 1fr">' +
+    '<button class="choice ' + (method==="transfer"?"on":"") + '" data-act="pay-method" data-v="transfer">' + ic("send",16) + ' تحويل انستاباي</button>' +
+    '<button class="choice ' + (method==="cash"?"on":"") + '" data-act="pay-method" data-v="cash">' + ic("cash",16) + ' كاش</button></div>' +
+    (method === "cash" ? '<div class="note" style="margin-top:12px">' + ic("info",16) + ' <span>الكاش مالوش رقم عملية. الدليل الوحيد إن اللي بياخد الدور يقول «استلمت» — والتطبيق بيسجل مين أكّد وإمتى. محدش يقدر يعلّم الدفعة مدفوعة لوحده.</span></div>' : '') + '</div>';
+
+  if (method === "transfer" && payTo && rec.id !== S.meId) {
+    const changed = rec.instapay && payTo.instapay && rec.instapay !== payTo.instapay;
+    html += '<div class="ipay"><div class="lbl">' + ic("zap",14) + ' انستاباي ' + esc(rec.name.split(" ")[0]) + ' · العنوان المسجل للشهر ده</div>' +
+      '<div class="addr"><div class="val">' + addrHTML(payTo.instapay) + '</div>' +
+      '<button class="copy" data-act="copy" data-copy="' + esc(payTo.instapay) + '" data-copy-msg="اتنسخ عنوان تجريبي — مش عنوان حقيقي ومش بيستقبل فلوس">انسخ ' + ic("copy",15) + '</button></div>' +
+      '<div class="sub" style="margin-top:10px;font-size:12px;opacity:.85">أو على رقمه <span class="num">' + esc(payTo.phone || rec.phone) + '</span>' +
+      (changed ? '<br><span style="color:#FFE0A3">عنوانه الحالي بقى ' + esc(rec.instapay) + ' — اللي فوق هو المسجل للشهر ده</span>' : '') + '</div></div>';
+    html += '<div class="steps3"><div><b>1</b>انسخ العنوان</div><div><b>2</b>حوّل من تطبيق بنكك</div><div><b>3</b>ارجع سجّل رقم العملية</div></div>';
+  }
+  if (method === "transfer" && rec.id === S.meId) {
+    html += '<div class="note info" style="margin-bottom:14px">إنت المستلم الشهر ده — مش محتاج تحوّل لنفسك.</div>';
+  }
+
+  const roundIns = c.installments.filter(i => i.roundNo === inst.roundNo);
+  html += '<div class="card"><div class="name" style="font-size:13.5px">بتدفع بدل حد؟</div>' +
+    '<div class="sub2">اختار العضو اللي بتدفع عنه — الدفعة بتتسجل على قسطه هو، وباسمك إنت.</div>' +
+    '<div class="field" style="margin-top:10px"><select class="input" data-act="pay-for-sel" data-id="' + c.id + '">' +
+    roundIns.map(i => { const mm = memberById(c, i.memberId);
+      return '<option value="' + i.id + '"' + (i.id===inst.id?" selected":"") + '>' + (mm.id===S.meId ? "قسطي أنا" : esc(mm.name)) + ' · دور ' + mm.position + '</option>'; }).join("") +
+    '</select></div></div>';
+
+  if (method === "cash") {
+    html += '<form class="card" data-act="claim" data-id="' + c.id + '" data-ins="' + inst.id + '" data-method="cash">' +
+      '<div class="note" style="margin:0 0 12px;background:var(--gold-soft);color:#6b5206">' + ic("cash",16) + ' <span>بتسجل إنك سلّمت ' + money(inst.amount) + ' ج.م كاش لـ ' + esc(rec.name) + '.</span></div>' +
+      '<div class="field"><label>ملاحظة (اختياري)</label><input class="input" name="note" placeholder="مثال: سلّمته في المكتب يوم الأحد"></div>' +
+      '<label class="sw" style="border:0;padding:0 0 12px"><input type="checkbox" name="handed" required>' +
+      '<div class="t"><b>أنا سلّمت المبلغ فعلاً</b><span>القسط مش بيتحسب مدفوع غير لما ' + esc(rec.name.split(" ")[0]) + ' يأكد الاستلام.</span></div></label>' +
+      '<button class="btn" type="submit">سجّل إنك دفعت كاش ' + money(inst.amount) + '</button></form>';
+  } else {
+    html += '<form class="card" data-act="claim" data-id="' + c.id + '" data-ins="' + inst.id + '" data-method="transfer">' +
+      '<div class="field"><label>رقم العملية من تطبيق بنكك (مطلوب)</label>' +
+      '<input class="input ltr" name="reference" placeholder="مثال: 4471829" maxlength="40" inputmode="numeric" autocomplete="off"></div>' +
+      '<div class="field"><label>صورة التحويل (اختياري)</label>' +
+      '<label class="input" style="display:flex;align-items:center;gap:8px;color:var(--muted);cursor:pointer">' + ic("upload",18) +
+      '<span id="proofName">ارفع صورة التحويل</span><input type="file" name="proof" accept="image/*" style="display:none"></label></div>' +
+      '<div class="field"><label>ملاحظة (اختياري)</label><input class="input" name="note" placeholder="مثال: حوّلت من حساب والدي"></div>' +
+      '<button class="btn" type="submit">أنا حوّلت ' + money(inst.amount) + ' — سجّل الدفعة</button></form>';
+  }
+  html += '<div class="note">' + ic("info",16) + ' <span>' + esc(rec.name) + ' هو اللي بيأكد إنه استلم. لحد ما يأكد، الدفعة بتفضل «مستنية تأكيد» ومابتتحسبش متأخرة عليك.</span></div>';
+  return html + nav("");
+}
+
+/* ---------------------------- طابور التأكيد ---------------------------- */
+function viewConfirm(){
+  let html = backHeader("طابور التأكيد", "#/home");
+  const mine = [];
+  S.circles.forEach(c => c.payments.filter(p => p.receiverId === S.meId && p.status === "claimed").forEach(p => mine.push({c, p})));
+  const review = [];
+  S.circles.forEach(c => {
+    if (c.adminId !== S.meId) return;
+    c.payments.filter(p => p.status === "claimed" && daysAgo(p.claimedAt) >= 7).forEach(p => review.push({c, p}));
+  });
+  if (!mine.length && !review.length) {
+    return html + '<div class="card empty"><div style="display:flex;justify-content:center;color:var(--green)">' + ic("check",36) + '</div><p>مفيش تحويلات مستنية منك.</p></div>' + nav("");
+  }
+  if (mine.length) {
+    const totalDue = mine.reduce((a, x) => a + (x.p.claimedAmount || 0), 0);
+    html += '<div class="card" style="background:var(--gold-soft);border:1px solid #EFD9A0">' +
+      '<div class="row-between"><div class="name" style="color:#6b5206">' + paymentsWord(mine.length) + ' مستنية تأكيدك</div>' +
+      '<div class="name num" style="color:#6b5206">' + money(totalDue) + ' ج.م</div></div>' +
+      '<div class="tiny" style="color:#6b5206;margin-top:4px">راجع كل واحدة وأكّد الاستلام — أو قول «مش وصلت» أو «وصل مبلغ مختلف».</div></div>';
+  }
+  mine.forEach(({c, p}) => {
+    const payer = memberById(c, p.payerId);
+    const inst = c.installments.find(x => x.id === p.installmentId) || {};
+    html += '<div class="card"><div class="row" style="padding-bottom:8px"><div class="av">' + esc(payer.name.trim().charAt(0)) + '</div>' +
+      '<div class="grow"><div class="name">' + esc(payer.name) + (p.forWhomId && p.forWhomId !== p.payerId ? ' <span class="tiny muted">· بدل ' + esc(adminName(c, p.forWhomId)) + '</span>' : '') + '</div>' +
+      '<div class="sub2">قسط ' + mstr(inst.dueDate || p.claimedAt) + ' · ' + methodLabel(p) + '</div></div>' +
+      '<div style="text-align:left"><div class="big num" style="font-size:19px">' + money(p.claimedAmount) + '</div><div class="tiny muted">ج.م</div></div></div>' +
+      (p.proof ? '<img class="thumb" src="' + p.proof + '" style="width:100%;height:150px;margin:8px 0" alt="صورة التحويل">' : '') +
+      '<div class="tiny muted" style="margin-top:6px">' + dstr(p.claimedAt) + (p.reference ? ' · رقم العملية <span class="num">' + esc(p.reference) + '</span>' : ' · كاش من غير رقم') + (waitNote(inst) ? ' · ' + waitNote(inst) : '') + '</div>' +
+      (p.note ? '<div class="sub2" style="display:flex;gap:6px;align-items:center;margin-top:4px">' + ic("info",14) + ' ' + esc(p.note) + '</div>' : '') +
+      '<div style="margin-top:12px"><button class="btn" data-act="confirm" data-id="' + c.id + '" data-pid="' + p.id + '">' + (isCash(p) ? 'استلمت الكاش' : 'استلمت التحويل') + '</button></div>' +
+      '<div class="row-btns" style="margin-top:8px"><button class="btn light sm" style="flex:1;padding:11px" data-act="partial" data-id="' + c.id + '" data-pid="' + p.id + '">وصل مبلغ مختلف</button>' +
+      '<button class="btn light sm" style="flex:1;padding:11px" data-act="reject" data-id="' + c.id + '" data-pid="' + p.id + '">مش وصلت</button></div></div>';
+  });
+  if (review.length) {
+    html += '<div class="section-title"><h3>محتاجة مراجعة (أمين)</h3></div>';
+    review.forEach(({c, p}) => {
+      const payer = memberById(c, p.payerId);
+      html += '<div class="card"><div class="row-between"><div><div class="name">' + esc(payer.name) + ' · ' + money(p.claimedAmount) + ' ج.م</div>' +
+        '<div class="sub2">قال حوّل من ' + daysAgo(p.claimedAt) + ' يوم والمستلم ما ردش</div></div>' +
+        '<button class="btn sm" data-act="confirm-admin" data-id="' + c.id + '" data-pid="' + p.id + '">أكّد بدل المستلم</button></div></div>';
+    });
+  }
+  return html + nav("");
+}
+
+/* ---------------------------- كشف العضو ---------------------------- */
+function viewStatement(circleId, mid){
+  const c = circleById(circleId); if (!c) return viewHome();
+  const m = memberById(c, mid); if (!m) return viewCircle(circleId);
+  if (mid !== S.meId && !isAdmin(c) && !canSee(c, "showMemberList")) return viewCircle(circleId);
+  const t = totalsOf(c, mid);
+  const list = installmentsOf(c, mid);
+  let html = backHeader("كشف " + (m.id===S.meId ? "حسابي" : m.name), "#/circle/" + c.id);
+  html += '<div class="card"><div class="row-between"><div><div class="name">' + esc(m.name) + '</div>' +
+    '<div class="sub2" dir="ltr">' + addrHTML(m.instapay) + '</div></div><div class="badge" style="background:var(--green-soft);color:var(--green)">دور ' + m.position + '</div></div>' +
+    '<div class="stats" style="background:#F6F1E7;margin-top:14px">' +
+      '<div class="stat" style="border-color:var(--line)"><b class="num" style="color:var(--green)">' + money(t.paid) + '</b><span>إجمالي دفع</span></div>' +
+      '<div class="stat" style="border-color:var(--line)"><b class="num" style="color:var(--green)">' + money(t.received) + '</b><span>' +
+        (() => { const rr = c.rounds.find(r => r.beneficiaryId === mid);
+          return (rr && (rr.status === "collecting" || rr.status === "upcoming") && t.received < roundExpected(c))
+            ? "استلم من " + money(roundExpected(c)) : "إجمالي استلم"; })() + '</span></div>' +
+      '<div class="stat" style="border-color:var(--line)"><b class="num" style="color:' + (t.late?'var(--orange)':'var(--green)') + '">' + t.late + '</b><span>مرات تأخير</span></div>' +
+    '</div>' +
+    (() => { const rr = c.rounds.find(r => r.beneficiaryId === mid);
+      return (rr && (rr.status === "collecting" || rr.status === "upcoming") && t.received > 0 && t.received < roundExpected(c))
+        ? '<div class="note info" style="margin-top:12px">دور ' + esc(m.name.split(" ")[0]) + ' لسه بيتحصّل: وصل ' + money(t.received) + ' ج.م من ' + money(roundExpected(c)) + ' ج.م. الباقي عند الأعضاء اللي لسه ما دفعوش الشهر ده — مش مبلغ ناقص من حقه.</div>' : ''; })() +
+    (t.credit ? '<div class="note info" style="margin-top:12px">عندك رصيد ' + money(t.credit) + ' ج.م من زيادة تحويل — بيتحوّل للقسط اللي بعده بموافقتك.</div>' : '') + '</div>';
+
+  html += '<div class="card"><div class="section-title" style="margin:0 0 6px"><h3>الأقساط</h3><span class="tiny muted">' + list.length + ' قسط</span></div>' +
+    '<table class="tbl"><thead><tr><th>الشهر</th><th>المبلغ</th><th>الحالة</th><th>الطريقة</th></tr></thead><tbody>';
+  list.forEach(i => {
+    const p = paymentOf(c, i.id);
+    const paidByOther = p && p.forWhomId && p.payerId !== p.forWhomId;
+    html += '<tr><td>' + mstr(i.dueDate) + (paidByOther ? '<div class="tiny muted">دفعها ' + esc(adminName(c, p.payerId)) + '</div>' : '') + '</td>' +
+      '<td class="num">' + money(i.amount) + '</td><td>' + stTag(i) + '</td>' +
+      '<td>' + (p ? methodLabel(p) + (p.reference ? '<div class="tiny muted num">' + esc(p.reference) + '</div>' : '') : "—") + '</td></tr>';
+  });
+  html += '</tbody></table></div>';
+
+  const recs = c.payments.filter(p => p.receiverId === mid && p.status === "confirmed");
+  html += '<div class="card"><div class="section-title" style="margin:0 0 6px"><h3>اللي استلمته</h3></div>' +
+    (recs.length ? recs.map(p => '<div class="row"><div class="grow"><div class="name">من ' + esc((memberById(c,p.payerId)||{}).name||"") + '</div>' +
+      '<div class="sub2">' + dstr(p.confirmedAt) + ' · ' + methodLabel(p) + (p.reference ? ' · رقم <span class="num">' + esc(p.reference) + '</span>' : '') + '</div></div>' +
+      '<div class="num name">' + money(p.confirmedAmount) + '</div></div>').join("") : '<div class="sub2">لسه مفيش استلام.</div>') + '</div>';
+
+  html += '<div class="no-print"><button class="btn ghost" data-act="print">تصدير PDF / طباعة</button></div>';
+  return html + nav("");
+}
+
+/* ---------------------------- إنشاء جمعية ---------------------------- */
+let DRAFT = { step:1, installment:2000, members:8, orderMode:"manual", dueDay:25, period:"monthly", name:"" };
+function viewCreate(){
+  const total = DRAFT.installment * DRAFT.members;
+  let html = backHeader("جمعية جديدة", "#/home");
+  html += '<div class="steps3" style="margin:0 0 14px"><div><b style="background:' + (DRAFT.step>=1?'var(--green)':'#EFEADF') + ';color:' + (DRAFT.step>=1?'#fff':'#5d5a52') + '">1</b>الأرقام</div>' +
+    '<div><b style="background:' + (DRAFT.step>=2?'var(--green)':'#EFEADF') + ';color:' + (DRAFT.step>=2?'#fff':'#5d5a52') + '">2</b>الترتيب</div>' +
+    '<div><b style="background:' + (DRAFT.step>=3?'var(--green)':'#EFEADF') + ';color:' + (DRAFT.step>=3?'#fff':'#5d5a52') + '">3</b>المراجعة</div></div>';
+
+  if (DRAFT.step === 1) {
+    html += '<div class="card"><div class="row-between"><div class="name">القسط الشهري لكل عضو</div><div class="sub2">ج.م / شهر</div></div>' +
+      '<div class="field" style="margin-top:10px"><input class="input ltr big" name="installment" id="insInput" inputmode="numeric" value="' + DRAFT.installment + '"></div>' +
+      '<div class="choices">' + [1000,2000,5000].map(v => '<button class="choice ' + (DRAFT.installment===v?'on':'') + '" data-act="draft-ins" data-v="' + v + '">' + money(v) + '</button>').join("") + '</div></div>';
+    html += '<div class="card"><div class="row-between"><div class="name">عدد الأعضاء</div><div class="sub2">من 3 لـ 30</div></div>' +
+      '<div class="stepper" style="margin-top:12px"><button class="stepbtn" data-act="draft-members" data-v="-1">−</button>' +
+      '<div class="big num" style="font-size:30px">' + DRAFT.members + '</div>' +
+      '<button class="stepbtn" data-act="draft-members" data-v="1">+</button></div></div>';
+    html += '<div class="hero" style="margin-top:6px"><div style="text-align:left"><div class="sub">كل واحد بياخد في دوره</div>' +
+      '<div class="total num" id="totalOut">' + money(total) + '</div>' +
+      '<div class="sub num">' + DRAFT.members + ' أعضاء × ' + money(DRAFT.installment) + ' شهريًا · المدة ' + DRAFT.members + ' شهور</div></div></div>';
+    html += '<button class="btn" data-act="draft-next">التالي — الترتيب</button>';
+  }
+  if (DRAFT.step === 2) {
+    html += '<div class="card"><div class="name" style="margin-bottom:10px">ترتيب الاستلام</div>' +
+      '<div class="opt ' + (DRAFT.orderMode==='manual'?'on':'') + '" data-act="draft-order" data-v="manual"><div class="ico">☰</div><div class="grow"><div class="name">أنا أرتّب بنفسي</div><div class="sub2">تحدد مين ياخد الأول والتاني</div></div><div class="radio"></div></div>' +
+      '<div class="opt ' + (DRAFT.orderMode==='draw'?'on':'') + '" data-act="draft-order" data-v="draw"><div class="ico">🎲</div><div class="grow"><div class="name">قرعة</div><div class="sub2">التطبيق يسحب الترتيب قدام الكل</div></div><div class="radio"></div></div>' +
+      '<div class="opt ' + (DRAFT.orderMode==='agreed'?'on':'') + '" data-act="draft-order" data-v="agreed"><div class="ico">👥</div><div class="grow"><div class="name">بالاتفاق</div><div class="sub2">الأعضاء يتفقوا وإنت تأكد الترتيب</div></div><div class="radio"></div></div></div>';
+    html += '<div class="card"><div class="row-between"><div class="name">يوم الاستحقاق في الشهر</div><div class="sub2">1 – 28</div></div>' +
+      '<div class="field" style="margin-top:10px"><input class="input ltr" type="number" min="1" max="28" value="' + DRAFT.dueDay + '" data-act="draft-due"></div>' +
+      '<div class="sub2">التذكيرات: 3 أيام قبل، يوم الاستحقاق، ويومين بعده.</div></div>';
+    html += '<div class="row-btns"><button class="btn light" data-act="draft-back">السابق</button><button class="btn" data-act="draft-next">التالي — المراجعة</button></div>';
+  }
+  if (DRAFT.step === 3) {
+    html += '<div class="card"><div class="field"><label>اسم الجمعية</label><input class="input" id="circleName" placeholder="مثال: جمعية الشغل" value="' + esc(DRAFT.name) + '"></div>' +
+      '<div class="hr"></div>' +
+      '<div class="row-between"><span class="sub2">القسط</span><span class="name num">' + money(DRAFT.installment) + ' ج.م</span></div>' +
+      '<div class="row-between"><span class="sub2">عدد الأعضاء</span><span class="name num">' + DRAFT.members + '</span></div>' +
+      '<div class="row-between"><span class="sub2">المدة</span><span class="name num">' + DRAFT.members + ' شهور</span></div>' +
+      '<div class="row-between"><span class="sub2">يوم الاستحقاق</span><span class="name num">' + DRAFT.dueDay + '</span></div>' +
+      '<div class="row-between"><span class="sub2">الترتيب</span><span class="name">' + (DRAFT.orderMode==="manual"?"أنا أرتّب":DRAFT.orderMode==="draw"?"قرعة":"بالاتفاق") + '</span></div>' +
+      '<div class="hr"></div><div class="row-between"><span class="name">كل واحد بياخد</span><span class="big num" style="color:var(--green)">' + money(total) + '</span></div></div>';
+    html += '<div class="note info" style="margin-bottom:14px">الجمعية بتتعمل «مسودة». الترتيب بيتقفل أول ما تبدأ، وبعد كده أي تغيير محتاج موافقة كل الأعضاء.</div>';
+    html += '<div class="row-btns"><button class="btn light" data-act="draft-back">السابق</button><button class="btn" data-act="draft-create">اعمل الجمعية وابعت الدعوات</button></div>';
+  }
+  return html + nav("");
+}
+
+/* ---------------------------- الانضمام ---------------------------- */
+function viewJoin(){
+  let html = backHeader("عندك كود جمعية؟", "#/home");
+  html += '<div class="card"><div class="field"><label>كود الجمعية</label><input class="input ltr" id="joinCode" placeholder="DAWR24" style="text-transform:uppercase;letter-spacing:3px;text-align:center"></div>' +
+    '<button class="btn" data-act="join-lookup">دوّر على الجمعية</button></div>';
+  html += '<div class="note">العضو بيسجّل اسمه ورقمه وعنوان انستاباي مرة واحدة، والأمين بيوافق. مش بيشوف بيانات الجمعية غير بعد الموافقة.</div>';
+  return html + nav("");
+}
+function viewJoinForm(code){
+  const c = S.circles.find(x => (x.inviteCode||"").toUpperCase() === code.toUpperCase());
+  if (!c) return backHeader("كود مش موجود", "#/join") + '<div class="card empty">مفيش جمعية بالكود ده.</div>' + nav("");
+  let html = backHeader("انضمام لـ " + c.name, "#/join");
+  html += '<div class="card"><div class="row-between"><div><div class="name">' + esc(c.name) + '</div><div class="sub2">' + c.membersCount + ' عضو · قسط ' + money(c.installment) + ' ج.م</div></div>' +
+    '<div class="badge" style="background:var(--green-soft);color:var(--green)">كود ' + esc(c.inviteCode) + '</div></div></div>';
+  html += '<form class="card" data-act="join-submit" data-code="' + esc(code) + '">' +
+    '<div class="field"><label>اسمك</label><input class="input" name="name" required></div>' +
+    '<div class="field"><label>رقم الموبايل</label><input class="input ltr" name="phone" inputmode="numeric" required placeholder="01x xxx xxxx"></div>' +
+    '<div class="field"><label>عنوان انستاباي (رقم أو IPA)</label><input class="input ltr" name="instapay" required placeholder="name@instapay.invalid"></div>' +
+    '<button class="btn" type="submit">ابعت طلب الانضمام</button></form>';
+  html += '<div class="note">الأمين بيوافق، وبعدها بس بتشوف الجمعية. عنوان انستاباي بيتسجل مرة واحدة، وأي تغيير بيتسجل بتاريخه.</div>';
+  return html + nav("");
+}
+
+/* ---------------------------- الدفعات ---------------------------- */
+function viewPayments(){
+  let html = header("الدفعات", "كل أقساطك في كل جمعياتك");
+  let any = false;
+  S.circles.forEach(c => {
+    const list = installmentsOf(c, S.meId);
+    if (!list.length) return;
+    any = true;
+    html += '<div class="section-title"><h3>' + esc(c.name) + '</h3><a href="#/statement/' + c.id + '/' + S.meId + '">كشف ›</a></div>';
+    html += '<div class="card">';
+    list.forEach(i => {
+      const p = paymentOf(c, i.id);
+      const s = eff(i);
+      const actionable = s === "due" || s === "late";
+      html += '<div class="row"><div class="grow"><div class="name">' + mstr(i.dueDate) + '</div>' +
+        '<div class="sub2">' + (p ? "رقم <span class='num'>" + esc(p.reference) + "</span>" : (s==="late" ? "متأخر " + daysAgo(i.dueDate) + " يوم" : "مستحق " + dstr(i.dueDate))) + '</div></div>' +
+        '<div style="text-align:left;display:flex;align-items:center;gap:8px">' + stTag(i) +
+        (actionable ? '<a class="btn sm" href="#/pay/' + i.id + '">ادفع</a>' : '') + '</div></div>';
+    });
+    html += '</div>';
+  });
+  if (!any) html += '<div class="card empty">لسه مفيش أقساط.</div>';
+  return html + nav("payments");
+}
+
+/* ---------------------------- التنبيهات ---------------------------- */
+function viewNotifications(){
+  let html = header("التنبيهات", "التذكيرات وحاجات محتاجة منك");
+  let items = [];
+  S.circles.forEach(c => c.notifications.filter(n => n.toId === S.meId).forEach(n => items.push({c, n})));
+  items.sort((a,b) => new Date(b.n.at) - new Date(a.n.at));
+  if (!items.length) html += '<div class="card empty">مفيش تنبيهات.</div>';
+  items.forEach(({c, n}) => {
+    html += '<div class="card" style="' + (n.read?'':'border-right:4px solid var(--gold)') + '"><div class="name">' + esc(n.title) + '</div>' +
+      '<div class="sub2">' + esc(n.body) + '</div><div class="tiny muted" style="margin-top:6px">' + dstr(n.at) + '</div></div>';
+  });
+  const cur = myCircle();
+  html += '<div class="section-title"><h3>التذكير</h3></div>';
+  html += '<div class="card"><div class="sub2" style="margin-bottom:10px">التنبيهات جوه التطبيق مجانية. واتساب ممكن تفتحه إنت بمقاس واحد — من غير أي اشتراك مدفوع.</div>' +
+    '<button class="btn ghost" data-act="wa-remind" data-id="' + cur.id + '">فكّر على واتساب</button></div>';
+  return html + nav("notifications");
+}
+
+/* ---------------------------- حسابي ---------------------------- */
+function viewAccount(){
+  const c = myCircle(), m = meIn(c);
+  let html = header("حسابي", APP.name + " · " + APP.tagline);
+  html += '<div class="card"><div class="row"><div class="av" style="width:52px;height:52px;font-size:20px">' + esc(m.name.trim().charAt(0)) + '</div>' +
+    '<div class="grow"><div class="name">' + esc(m.name) + '</div><div class="sub2 num" dir="ltr">' + esc(m.phone) + '</div></div>' +
+    '<div class="badge" style="background:var(--green-soft);color:var(--green)">' + (m.role==="admin"?"أمين":"عضو") + '</div></div>' +
+    '<div class="hr"></div><form data-act="save-profile">' +
+    '<div class="field"><label>عنوان انستاباي</label><input class="input ltr" name="instapay" value="' + esc(m.instapay) + '"></div>' +
+    '<div class="sub2" style="margin-bottom:10px">ده العنوان اللي الأعضاء بيحوّلوا عليه في شهرك. أي تغيير بيتسجل بتاريخه، واللي حوّل على العنوان القديم بيتنبّه.</div>' +
+    '<button class="btn ghost" type="submit">احفظ العنوان</button></form></div>';
+
+  html += '<div class="card"><div class="section-title" style="margin:0 0 8px"><h3>التطبيق ده إيه</h3></div>' +
+    '<div class="sub2">دفتر للجمعية: مين في الدور، مين حوّل، مين استلم. مفيش محفظة، مفيش رسوم، مفيش غرامات، ومفيش فلوس بتعدي من التطبيق. التحويل بيحصل على انستاباي بين الأعضاء، والتطبيق بيسجّل ويطابق بس.</div>' +
+    '<div class="hr"></div><div class="sub2">وضع تجريبي: البيانات محفوظة على الجهاز ده بس، ومفيش حسابات حقيقية ولا سيرفر.</div></div>';
+
+  html += '<div class="card"><div class="section-title" style="margin:0 0 8px"><h3>تحكم النسخة التجريبية</h3></div>' +
+    '<div class="row-btns" style="flex-wrap:wrap"><button class="btn sm light" data-act="switch-user">بدّل الشخصية</button>' +
+    '<button class="btn sm light" data-act="reset">رجّع البيانات التجريبية</button>' +
+    '<a class="btn sm light" href="#/join">انضم بكود</a>' +
+    '<a class="btn sm light" href="#/create">اعمل جمعية</a></div></div>';
+  return html + nav("account");
+}
+
+/* ---------------------------- الإغلاق والمحضر ---------------------------- */
+function viewClose(id){
+  const c = circleById(id); if (!c) return viewHome();
+  let html = backHeader("إغلاق الجمعية", "#/circle/" + c.id);
+  html += '<div class="card"><div class="section-title" style="margin:0 0 8px"><h3>مراجعة قبل المحضر</h3></div>' +
+    '<table class="tbl"><thead><tr><th>العضو</th><th>دفع</th><th>استلم</th><th>متبقي</th></tr></thead><tbody>';
+  c.members.slice().sort((a,b)=>a.position-b.position).forEach(m => {
+    const t = totalsOf(c, m.id);
+    const remaining = c.installment * Math.max(c.rounds.length - m.position, 0);
+    html += '<tr><td>' + esc(m.name) + '</td><td class="num">' + money(t.paid) + '</td><td class="num">' + money(t.received) + '</td><td class="num">' + money(remaining) + '</td></tr>';
+  });
+  html += '</tbody></table></div>';
+  const open = c.payments.filter(p => p.status === "claimed");
+  html += '<div class="card"><div class="name">' + (open.length ? open.length + " دفعة لسه مستنية تأكيد" : "مفيش دفعات مستنية تأكيد") + '</div>' +
+    '<div class="sub2">' + (open.length ? "أي تحويل مااتأكدش بيتكتب في المحضر بالنص: حد قال حوّل، ومحدش أكد. مفيش حاجة بتتمسح." : "كل التحويلات اتأكدت أو اتسجلت.") + '</div></div>';
+  const risky = riskMembers(c);
+  html += '<div class="card"><div class="name">الاتفاق</div><div class="sub2">نسخة ' + (c.agreement.version||1) + ' · وافق عليها ' +
+    ((c.agreement.acceptedBy||[]).filter(x => x.version === (c.agreement.version||1)).length) + ' من ' + c.members.length + ' عضو' +
+    ((c.agreement||{}).clause ? ' · شرط إضافي: ' + esc(c.agreement.clause) : '') + '</div>' +
+    (risky.length ? '<div class="hr"></div><div class="sub2" style="color:var(--orange)">استلموا ولسه عليهم: ' + risky.map(r => esc(r.m.name) + ' (متأخر ' + money(r.overdue) + ')').join('، ') + '</div>' : '') +
+    (c.members.filter(m => m.tookOverFromName).length ? '<div class="hr"></div><div class="sub2">استبدال أعضاء: ' + c.members.filter(m => m.tookOverFromName).map(m => esc(m.name) + ' خد مكان ' + esc(m.tookOverFromName) + ' · ' + dstr(m.tookOverAt)).join('، ') + '</div>' : '') +
+    (c.members.filter(m => m.status === "left").length ? '<div class="sub2">خرجوا: ' + c.members.filter(m => m.status === "left").map(m => esc(m.name) + ' (' + dstr(m.leftAt) + ')').join('، ') + '</div>' : '') +
+    (c.members.filter(m => m.suspended).length ? '<div class="sub2" style="color:var(--orange)">موقوف استلامهم: ' + c.members.filter(m => m.suspended).map(m => esc(m.name)).join('، ') + '</div>' : '') +
+    ((c.exitRequests||[]).filter(x=>x.status==="resolved").length ? '<div class="hr"></div><div class="sub2">تسويات خروج: ' + (c.exitRequests||[]).filter(x=>x.status==="resolved").map(x => esc(adminName(c,x.mid)) + ' · ' + esc((EXIT_OPTIONS.find(o=>o[0]===x.resolution)||["",""])[1])).join('، ') + '</div>' : '') +
+    '</div>';
+  html += '<div class="note warn" style="margin-bottom:14px">الإغلاق بموافقة كل الأعضاء. الجمعية المقفولة بتفتح تاني في 30 يوم لو اتقفلت بالغلط.</div>';
+  if (c.status === "completed") {
+    html += '<div class="card"><div class="name">الجمعية مقفولة</div><div class="sub2">محضر الإغلاق جاهز للطباعة.</div></div>' +
+      '<div class="row-btns"><button class="btn" data-act="print">طباعة المحضر</button>' +
+      '<button class="btn light" data-act="reopen" data-id="' + c.id + '">إعادة فتح</button></div>';
+  } else {
+    html += '<button class="btn" data-act="close-circle" data-id="' + c.id + '">اقفل الجمعية واطلع المحضر</button>';
+  }
+  return html + nav("");
+}
+
+/* ============================ التوجيه ============================ */
+function route(){
+  const h = (location.hash || "#/home").replace(/^#\/?/, "");
+  const p = h.split("/").filter(Boolean);
+  const view = p[0] || "home";
+  let html = "";
+  if (view === "home") html = viewHome();
+  else if (view === "circle") html = viewCircle(p[1]);
+  else if (view === "pay") html = viewPay(p[1]);
+  else if (view === "confirm") html = viewConfirm();
+  else if (view === "statement") html = viewStatement(p[1], p[2] || S.meId);
+  else if (view === "create") html = viewCreate();
+  else if (view === "join") html = p[1] ? viewJoinForm(decodeURIComponent(p[1])) : viewJoin();
+  else if (view === "payments") html = viewPayments();
+  else if (view === "notifications") html = viewNotifications();
+  else if (view === "account") html = viewAccount();
+  else if (view === "close") html = viewClose(p[1]);
+  else if (view === "admin") html = viewAdmin(p[1]);
+  else if (view === "admins") html = viewAdmins(p[1]);
+  else if (view === "perms") html = viewAdminPerms(p[1], p[2]);
+  else if (view === "vis") html = viewVis(p[1]);
+  else if (view === "agree") html = viewAgree(p[1]);
+  else html = viewHome();
+  document.getElementById("app").innerHTML = '<div class="wrap">' + demoBar() + html + '</div>';
+  window.scrollTo(0,0);
+}
+
+/* ============================ الأحداث ============================ */
+document.addEventListener("click", function(ev){
+  const sheetBg = ev.target.closest('[data-act="close-sheet"]');
+  if (sheetBg && !ev.target.closest("[data-stop]")) { closeSheet(); return; }
+  const el = ev.target.closest("[data-act]");
+  if (!el) return;
+  const act = el.getAttribute("data-act");
+  const id = el.getAttribute("data-id");
+  const c = id ? circleById(id) : myCircle();
+  const d = el.dataset;
+
+  switch(act){
+    case "close-sheet": closeSheet(); break;
+    case "install": {
+      if (deferredPrompt) {
+        const ev = deferredPrompt; deferredPrompt = null;
+        try { ev.prompt(); } catch(e) { openInstallSheet(); break; }
+        ev.userChoice.then(function(res){
+          if (res && res.outcome === "accepted") markInstalled();
+          route();
+        }).catch(function(){});
+        setTimeout(route, 900);
+      } else {
+        openInstallSheet();
+      }
+      break;
+    }
+    case "copy": copyText(el.getAttribute("data-copy"), el.getAttribute("data-copy-msg") || "اتنسخ"); break;
+    case "pay-method": S.payMethod = d.v; save(); route(); break;
+    case "pay-cash": S.payMethod = "cash"; location.hash = "#/pay/" + d.ins; route(); break;
+    case "admin-perms": location.hash = "#/perms/" + id + "/" + d.mid; route(); break;
+    case "accept-agree": acceptAgreement(c, S.meId); route(); toast("اتسجل إنك وافقت على الاتفاق · نسخة " + (c.agreement.version||1)); break;
+    case "save-clause": {
+      const v = ((document.getElementById("agreeClause")||{}).value || "").trim();
+      if (v === ((c.agreement||{}).clause||"")) { toast("مفيش تغيير"); break; }
+      c.agreement = c.agreement || { version:1, acceptedBy:[], clause:"", versions:[] };
+      c.agreement.clause = v;
+      c.agreement.version = (c.agreement.version||1) + 1;
+      agreementSnapshot(c, S.meId);   // النص القديم بيفضل محفوظ بنسخته، والقبولات القديمة مابتتمسحش
+      audit(c, "تعديل الاتفاق", (v ? "شرط إضافي: " + v : "اتشال الشرط الإضافي") + " · نسخة " + c.agreement.version);
+      save(); route(); toast("اتعملت نسخة " + c.agreement.version + " — الكل لازم يوافق من جديد، والنسخ القديمة محفوظة"); break;
+    }
+    case "old-version": {
+      const v = Number(d.v);
+      const snap = ((c.agreement||{}).versions||[]).find(x => x.version === v);
+      const acc = ((c.agreement||{}).acceptedBy||[]).filter(x => x.version === v);
+      openSheet('<h3>نص الاتفاق — نسخة ' + v + '</h3>' +
+        '<div class="sub2" style="margin-bottom:10px">' + (snap ? "اتكتبت " + dstr(snap.at) : "نسخة قديمة") + ' · وافق عليها ' + acc.length + ' من ' + c.members.length + '</div>' +
+        (snap ? snap.terms.map((t,i) => '<div style="display:flex;gap:8px;margin-bottom:8px"><span class="tiny muted num" style="flex:0 0 16px">' + (i+1) + '</span><div class="small">' + esc(t) + '</div></div>').join("") : '<div class="sub2">النص مش محفوظ.</div>') +
+        '<button class="btn light" style="margin-top:8px" data-act="close-sheet">تمام</button>');
+      break;
+    }
+    case "appoint": {
+      const cand = c.members.filter(m => m.id !== c.adminId && !adminEntry(c, m.id));
+      if (!cand.length) { toast("كل الأعضاء أمناء خلاص"); break; }
+      openSheet('<h3>عيّن أمين جديد</h3><p class="sub2">بيبدأ بصلاحية تأكيد الدفعات وإضافة الأعضاء. تقدر تعدّل الباقي بعد كده.</p>' +
+        cand.map(m => '<div class="row" data-act="appoint-yes" data-id="' + c.id + '" data-mid="' + m.id + '" style="cursor:pointer">' +
+          '<div class="av">' + esc(m.name.trim().charAt(0)) + '</div><div class="grow"><div class="name">' + esc(m.name) + '</div>' +
+          '<div class="sub2">دور ' + m.position + '</div></div><span style="color:var(--green)">›</span></div>').join("") +
+        '<button class="btn light" style="margin-top:12px" data-act="close-sheet">إلغاء</button>');
+      break;
+    }
+    case "appoint-yes": {
+      const m = memberById(c, d.mid); if (!m) break;
+      c.admins = c.admins || [];
+      if (adminEntry(c, m.id)) { closeSheet(); break; }
+      c.admins.push({ mid: m.id, perms: Object.assign({}, PERM_DEFAULT), appointedBy: S.meId, appointedAt: new Date().toISOString() });
+      audit(c, "تعيين أمين", m.name + " · تأكيد الدفعات وإضافة الأعضاء");
+      notify(c, m.id, "إنت أمين الجمعية", "اتعيّنت أمين في " + c.name + " بصلاحية تأكيد الدفعات وإضافة الأعضاء.");
+      closeSheet(); save(); route(); toast("اتعيّن " + m.name + " أمين"); break;
+    }
+    case "unappoint":
+      openSheet('<h3>تشيل تعيين ' + esc(adminName(c, d.mid)) + '؟</h3><p class="sub2">هيرجع عضو عادي. كل اللي عمله كأمين بيفضل في السجل، ومش بيتمسح منه حاجة.</p>' +
+        '<div class="row-btns" style="margin-top:14px"><button class="btn light" data-act="close-sheet">إلغاء</button>' +
+        '<button class="btn danger" data-act="unappoint-yes" data-id="' + c.id + '" data-mid="' + d.mid + '">شيل التعيين</button></div>');
+      break;
+    case "unappoint-yes": {
+      if (d.mid === c.adminId) { toast("المالك مايتشالش"); break; }
+      const nm = adminName(c, d.mid);
+      c.admins = (c.admins || []).filter(a => a.mid !== d.mid);
+      audit(c, "إلغاء تعيين أمين", nm);
+      notify(c, d.mid, "اتشال تعيينك أمين", "بقيت عضو عادي في " + c.name + ". اللي عملته كأمين لسه في السجل.");
+      closeSheet(); save(); location.hash = "#/admins/" + c.id; route(); toast("اتشال تعيين " + nm); break;
+    }
+    case "undo": {
+      const a = (c.audit || []).find(x => x.id === d.aid);
+      if (!a || !a.ref) { toast("الإجراء ده مابيترجعش من هنا"); break; }
+      if (a.ref.type === "close") { reopenCircle(c); toast("الجمعية اتفتحت تاني — واتسجل في السجل"); }
+      else if (a.ref.type === "suspend") { const m = memberById(c, a.ref.mid); if (m) { m.suspended = false; m.suspendReason = ""; audit(c, "تراجع عن تعليق الدور", m.name); save(); } toast("اتلغى تعليق الدور — واتسجل"); }
+      route(); break;
+    }
+    case "exit-req":
+      openSheet('<h3>طلب خروج من الجمعية</h3><p class="sub2">الطلب بيتسجل ومحدش بيخرج لوحده. أمين الجمعية بيعرض التسوية مكتوبة، واللي استلم ولسه عليه أقساط مايخرجش غير بتسوية.</p>' +
+        '<div class="field" style="margin-top:12px"><label>السبب (اختياري)</label><input class="input" id="exitReason" placeholder="مثال: ظروف السفر"></div>' +
+        '<div class="row-btns"><button class="btn light" data-act="close-sheet">إلغاء</button>' +
+        '<button class="btn" data-act="exit-yes" data-id="' + c.id + '">ابعت الطلب للأمين</button></div>');
+      break;
+    case "exit-yes": {
+      const r = ((document.getElementById("exitReason")||{}).value || "").trim();
+      requestExit(c, S.meId, r); closeSheet(); route(); toast("الطلب اتبعت — مستني قرار الأمين"); break;
+    }
+    case "resolve-exit": {
+      const x = (c.exitRequests || []).find(y => y.id === d.xid); if (!x) break;
+      const m = memberById(c, x.mid); const e = exitInfo(c, m);
+      openSheet('<h3>خروج ' + esc(m.name) + ' — التسوية</h3>' +
+        '<div class="kpi" style="margin-bottom:12px"><div><b class="num">' + money(e.paid) + '</b><span>دفع</span></div>' +
+        '<div><b class="num">' + money(e.received) + '</b><span>استلم</span></div>' +
+        '<div><b class="num">' + money(e.net) + '</b><span>الصافي ليه</span></div></div>' +
+        '<div class="note info">القاعدة في الجمعية دي: عضو جديد ياخد مكانه ودوره. أرقام اللي خرج بتفضل زي ما هي، والعضو الجديد بياخد نفس الترتيب ونفس الدور.</div>' +
+        '<button class="btn" style="margin-top:12px" data-act="replace-form" data-id="' + c.id + '" data-xid="' + x.id + '">سجّل العضو الجديد</button>' +
+        '<div class="tiny muted" style="margin:16px 0 8px">أو استثناء للحالة دي بالذات:</div>' +
+        EXIT_OPTIONS.filter(o => o[0] !== "replace").map(o => '<div class="opt" data-act="resolve-exit-yes" data-id="' + c.id + '" data-xid="' + x.id + '" data-opt="' + o[0] + '" style="cursor:pointer">' +
+          '<div class="ico">' + (o[0]==="refund"?"↩":o[0]==="stay"?"⏳":"🎯") + '</div>' +
+          '<div class="grow"><div class="name" style="font-size:13.5px">' + o[1] + '</div><div class="sub2">' + o[2] + '</div></div><div class="radio"></div></div>').join("") +
+        '<button class="btn light" style="margin-top:8px" data-act="close-sheet">إلغاء</button>');
+      break;
+    }
+    case "replace-form": {
+      const x = (c.exitRequests || []).find(y => y.id === d.xid); if (!x) break;
+      const out = memberById(c, x.mid);
+      openSheet('<h3>العضو الجديد مكان ' + esc(out.name) + '</h3>' +
+        '<p class="sub2">بياخد نفس الترتيب (دور ' + out.position + ') ونفس الدور. بياناته زي أي عضو: الاسم والرقم وعنوان انستاباي.</p>' +
+        '<div class="field"><label>الاسم</label><input class="input" id="rpName" placeholder="اسم العضو الجديد"></div>' +
+        '<div class="field"><label>الموبايل</label><input class="input ltr" id="rpPhone" inputmode="numeric" placeholder="01x xxx xxxx"></div>' +
+        '<div class="field"><label>عنوان انستاباي</label><input class="input ltr" id="rpIpa" placeholder="name@instapay.invalid"></div>' +
+        '<div class="row-btns"><button class="btn light" data-act="close-sheet">إلغاء</button>' +
+        '<button class="btn" data-act="replace-do" data-id="' + c.id + '" data-xid="' + x.id + '" data-mid="' + x.mid + '">سجّل الاستبدال</button></div>');
+      break;
+    }
+    case "replace-do": {
+      const x = (c.exitRequests || []).find(y => y.id === d.xid); if (!x) break;
+      const nm = ((document.getElementById("rpName")||{}).value || "").trim();
+      const ph = ((document.getElementById("rpPhone")||{}).value || "").trim();
+      const ip = ((document.getElementById("rpIpa")||{}).value || "").trim();
+      if (!nm || !ph || !ip) { toast("لازم الاسم والرقم وعنوان انستاباي"); break; }
+      const created = replaceMember(c, d.mid, { name: nm, phone: ph, instapay: ip });
+      if (!created) { toast("مش لاقي العضو"); break; }
+      x.status = "resolved"; x.resolution = "replace"; x.resolvedAt = new Date().toISOString(); x.resolvedBy = S.meId;
+      x.replacementMemberId = created.id;
+      x.paidToDate = exitInfo(c, memberById(c, d.mid)).paid;
+      x.receivedToDate = exitInfo(c, memberById(c, d.mid)).received;
+      audit(c, "تسوية خروج بالاستبدال", adminName(c, d.mid) + " ← " + created.name);
+      notify(c, d.mid, "اتسجل خروجك", created.name + " خد مكانك ودورك. أرقامك محفوظة في السجل.");
+      closeSheet(); save(); location.hash = "#/admin/" + c.id; route(); toast("اتسجل " + created.name + " مكانه بنفس الدور"); break;
+    }
+    case "resolve-exit-yes": {
+      const x = (c.exitRequests || []).find(y => y.id === d.xid); if (!x) break;
+      const opt = EXIT_OPTIONS.find(o => o[0] === d.opt);
+      x.status = "resolved"; x.resolution = d.opt; x.resolvedAt = new Date().toISOString(); x.resolvedBy = S.meId;
+      audit(c, "تسوية خروج", adminName(c, x.mid) + " · " + (opt?opt[1]:""));
+      notify(c, x.mid, "اتفق على خروجك", (opt?opt[1]:"") + ". التفاصيل في سجل الجمعية.");
+      closeSheet(); save(); route(); toast("اتسجلت التسوية: " + (opt?opt[1]:"")); break;
+    }
+    case "tab": S.view[id] = { tab: d.tab }; save(); route(); break;
+    case "print": window.print(); break;
+    case "switch-user": openSwitch(); break;
+    case "switch-to": {
+      S.meId = d.mid; save(); closeSheet();
+      if (d.goto) location.hash = d.goto;
+      route(); toast("إنت دلوقتي: " + (memberById(myCircle(), d.mid)||{}).name); break;
+    }
+    case "reset":
+      openSheet('<h3>ترجّع البيانات التجريبية؟</h3><p class="sub2">كل اللي عملته في النسخة التجريبية هيتمسح، وترجع الجمعية زي الأول.</p>' +
+        '<div class="row-btns" style="margin-top:14px"><button class="btn light" data-act="close-sheet">إلغاء</button>' +
+        '<button class="btn danger" data-act="reset-yes">امسح وارجّع</button></div>'); break;
+    case "reset-yes": localStorage.removeItem(APP.store); S = seed(); save(); closeSheet(); location.hash = "#/home"; route(); toast("رجعت البيانات التجريبية"); break;
+
+    /* --- دفع --- */
+    case "confirm": {
+      const pay = c.payments.find(p => p.id === d.pid);
+      const full = confirmPayment(c, pay);
+      route(); toast(full ? "اتأكد الاستلام — القسط بقى مدفوع" : "اتسجل مبلغ أقل — الفرق لسه على العضو"); break;
+    }
+    case "confirm-admin": {
+      const pay = c.payments.find(p => p.id === d.pid);
+      confirmPayment(c, pay); route(); toast("الأمين أكّد بدل المستلم بعد 7 أيام"); break;
+    }
+    case "partial":
+      openSheet('<h3>وصل مبلغ مختلف</h3><p class="sub2">اكتب المبلغ اللي وصل فعلاً. الفرق بيفضل مستحق على القسط، ومفيش رقم بيتمسح.</p>' +
+        '<div class="field" style="margin-top:12px"><label>المبلغ اللي وصل</label><input class="input ltr" id="partAmt" inputmode="numeric" placeholder="1500"></div>' +
+        '<div class="row-btns"><button class="btn light" data-act="close-sheet">إلغاء</button>' +
+        '<button class="btn" data-act="partial-yes" data-id="' + id + '" data-pid="' + d.pid + '">سجّل المبلغ</button></div>'); break;
+    case "partial-yes": {
+      const amt = Number((document.getElementById("partAmt")||{}).value || 0);
+      if (!amt) { toast("اكتب المبلغ اللي وصل"); break; }
+      const pay = c.payments.find(p => p.id === d.pid);
+      confirmPayment(c, pay, amt); closeSheet(); route();
+      toast("اتسجل " + money(amt) + " ج.م — الفرق " + money(Math.max(pay.claimedAmount - amt, 0)) + " ج.م لسه على القسط"); break;
+    }
+    case "reject": {
+      const pay = c.payments.find(p => p.id === d.pid);
+      rejectPayment(c, pay); route(); toast("اتسجل «مش وصلت» — العضو هيتنبّه"); break;
+    }
+
+    /* --- إدارة --- */
+    case "remind": remindMember(c, d.mid); route(); break;
+    case "suspend": {
+      const m = memberById(c, d.mid);
+      if (m.suspended) { m.suspended = false; m.suspendReason = ""; unblockPerson(m); audit(c, "إلغاء تعليق الدور", m.name + " · اتشال من كل الجمعيات"); save(); route(); toast("اتلغى تعليق الدور"); break; }
+      openSheet('<h3>تعليق استلام ' + esc(m.name) + '</h3><p class="sub2">ده العقاب الحقيقي في الجمعيات: ماياخدش دوره لحد ما يسدد. القرار بيتسجل بسبب مكتوب وصاحبه بيتنبّه.</p>' +
+        '<div class="field" style="margin-top:12px"><label>السبب</label><input class="input" id="susReason" placeholder="متأخر من نوفمبر"></div>' +
+        '<div class="row-btns"><button class="btn light" data-act="close-sheet">إلغاء</button>' +
+        '<button class="btn danger" data-act="suspend-yes" data-id="' + id + '" data-mid="' + d.mid + '">علّق الدور</button></div>'); break;
+    }
+    case "suspend-yes": {
+      const r = (document.getElementById("susReason")||{}).value;
+      suspendTurn(c, d.mid, r); closeSheet(); route(); toast("اتعلّق الدور واتسجل السبب"); break;
+    }
+    case "add-member":
+      openSheet('<h3>إضافة عضو بالرقم</h3>' +
+        '<div class="field"><label>الاسم</label><input class="input" id="amName" placeholder="اسم العضو"></div>' +
+        '<div class="field"><label>الموبايل</label><input class="input ltr" id="amPhone" inputmode="numeric" placeholder="01x xxx xxxx"></div>' +
+        '<div class="field"><label>عنوان انستاباي</label><input class="input ltr" id="amIpa" placeholder="name@instapay.invalid"></div>' +
+        '<div class="row-btns"><button class="btn light" data-act="close-sheet">إلغاء</button>' +
+        '<button class="btn" data-act="add-member-yes" data-id="' + id + '">ضيف العضو</button></div>'); break;
+    case "add-member-yes": {
+      const nm = (document.getElementById("amName")||{}).value, ph = (document.getElementById("amPhone")||{}).value, ip = (document.getElementById("amIpa")||{}).value;
+      if (!nm || !ph || !ip) { toast("لازم الاسم والرقم وعنوان انستاباي"); break; }
+      const nmem = { id: uid("mem"), name: nm, phone: ph, instapay: ip, kind: ip.indexOf("@")>0?"ipa":"phone", role:"member", position: c.members.length+1, status:"active", lateness:0, credit:0, joinedAt: iso(new Date()) };
+      const blk = blockedInfo(nmem);
+      if (blk) { nmem.suspended = true; nmem.suspendReason = blk.reason || "عليه تعليق من جمعية تانية"; }
+      c.members.push(nmem);
+      c.membersCount = c.members.length;
+      audit(c, "إضافة عضو", nm); save(); closeSheet(); route(); toast("اتضاف " + nm); break;
+    }
+    case "invite": {
+      const link = location.origin + location.pathname + "#/join/" + c.inviteCode;
+      openSheet('<h3>دعوة الأعضاء</h3><p class="sub2">ابعت الكود أو اللينك. العضو بيسجّل بياناته، وإنت بتوافق.</p>' +
+        '<div class="card" style="box-shadow:none;border:1.5px solid var(--line);text-align:center;margin-top:12px"><div class="tiny muted">كود الجمعية</div><div class="big num" style="letter-spacing:6px;color:var(--green)">' + esc(c.inviteCode) + '</div></div>' +
+        '<div class="row-btns"><button class="btn light" data-act="copy" data-copy="' + esc(c.inviteCode) + '">انسخ الكود</button>' +
+        '<button class="btn" data-act="copy" data-copy="' + esc(link) + '">انسخ اللينك</button></div>'); break;
+    }
+    case "order":
+      openSheet('<h3>تغيير الترتيب</h3><p class="sub2">' + (receivedCount(c) ? "بعد أول استلام أي تغيير محتاج موافقة كل الأعضاء، وأي اعتراض بيوقفه." : "لسه مفيش استلام — الأمين يقدر يرتّب لوحده.") + '</p>' +
+        '<div class="row-btns" style="margin-top:12px"><div class="field grow"><label>من دور</label><input class="input ltr" id="ordFrom" type="number" min="1" max="' + c.membersCount + '" value="4"></div>' +
+        '<div class="field grow"><label>لدور</label><input class="input ltr" id="ordTo" type="number" min="1" max="' + c.membersCount + '" value="6"></div></div>' +
+        '<div class="row-btns"><button class="btn light" data-act="close-sheet">إلغاء</button>' +
+        '<button class="btn" data-act="order-yes" data-id="' + id + '">طلب التغيير</button></div>'); break;
+    case "order-yes": {
+      const f = Number((document.getElementById("ordFrom")||{}).value), t = Number((document.getElementById("ordTo")||{}).value);
+      const res = requestOrderChange(c, f, t); closeSheet(); route();
+      toast(res === "done" ? "اتغيّر الترتيب (قبل أول استلام)" : "اتعمل طلب — محتاج موافقة كل الأعضاء"); break;
+    }
+    case "approve-join": {
+      const j = c.joinRequests.find(x => x.id === d.jid);
+      const jmem = { id: uid("mem"), name: j.name, phone: j.phone, instapay: j.instapay, kind: j.instapay.indexOf("@")>0?"ipa":"phone", role:"member", position: c.members.length+1, status:"active", lateness:0, credit:0, joinedAt: iso(new Date()) };
+      const jblk = blockedInfo(jmem);
+      if (jblk) { jmem.suspended = true; jmem.suspendReason = jblk.reason || "عليه تعليق من جمعية تانية"; }
+      c.members.push(jmem);
+      c.joinRequests = c.joinRequests.filter(x => x.id !== d.jid);
+      c.membersCount = c.members.length;
+      audit(c, "موافقة على عضو", j.name); save(); route(); toast("اتقبل " + j.name + " في آخر الترتيب"); break;
+    }
+    case "reject-join":
+      c.joinRequests = c.joinRequests.filter(x => x.id !== d.jid);
+      audit(c, "رفض طلب انضمام", ""); save(); route(); toast("اترفض الطلب"); break;
+    case "start-circle": startCircle(c); route(); toast("بدأت الجمعية — اتولدت " + c.rounds.length + " أدوار"); break;
+    case "close-circle": closeCircle(c); route(); toast("اتقفلت — المحضر جاهز للطباعة"); break;
+    case "reopen": reopenCircle(c); route(); toast("اتفتحت تاني"); break;
+
+    /* --- إنشاء --- */
+    case "draft-ins": DRAFT.installment = Number(d.v); route(); break;
+    case "draft-members": {
+      const v = Number(d.v); DRAFT.members = Math.min(30, Math.max(3, DRAFT.members + v)); route(); break;
+    }
+    case "draft-order": DRAFT.orderMode = d.v; route(); break;
+    case "draft-next": if (DRAFT.step < 3) DRAFT.step++; route(); break;
+    case "draft-back": if (DRAFT.step > 1) DRAFT.step--; route(); break;
+    case "draft-create": {
+      const nm = (document.getElementById("circleName")||{}).value || "جمعية جديدة";
+      const code = (Math.random().toString(36).slice(2,6) + Math.floor(Math.random()*90+10)).toUpperCase();
+      const m = meIn(myCircle());
+      const circle = {
+        id: uid("c"), name: nm, adminId: m.id, installment: DRAFT.installment, membersCount: 1,
+        period: DRAFT.period, dueDay: DRAFT.dueDay, startDate: iso(new Date()), orderMode: DRAFT.orderMode,
+        inviteCode: code, status: "draft", createdAt: iso(new Date()),
+        members: [{ id: m.id, name: m.name, phone: m.phone, instapay: m.instapay, kind: m.kind, role: "admin", position: 1, status: "active", lateness:0, credit:0, joinedAt: iso(new Date()) }],
+        rounds: [], installments: [], payments: [], events: [], notifications: [], audit: [], reminders: [], orderRequests: [], joinRequests: []
+      };
+      circle.audit.push({ at: new Date().toISOString(), actorId: S.meId, action: "إنشاء جمعية", detail: nm });
+      S.circles.push(circle); save();
+      DRAFT = { step:1, installment:2000, members:8, orderMode:"manual", dueDay:25, period:"monthly", name:"" };
+      location.hash = "#/circle/" + circle.id; route();
+      toast("اتعملت — ابعت الكود " + code + " للأعضاء"); break;
+    }
+
+    /* --- انضمام --- */
+    case "join-lookup": {
+      const code = (document.getElementById("joinCode")||{}).value || "";
+      location.hash = "#/join/" + encodeURIComponent(code.trim()); break;
+    }
+
+    /* --- حسابي --- */
+    case "wa-remind": {
+      const inst = myDueInstallment(c);
+      const txt = "تذكير بقسط " + (inst ? MONTHS[new Date(inst.dueDate).getMonth()] : "") + ": " + money(inst?inst.amount:c.installment) + " ج.م" +
+        (inst ? " مستحق " + dstr(inst.dueDate) : "") + ". حوّل على انستاباي وسجّل رقم العملية في التطبيق.";
+      window.open("https://wa.me/?text=" + encodeURIComponent(txt), "_blank");
+      break;
+    }
+  }
+});
+
+function openSwitch(){
+  const c = myCircle();
+  openSheet('<h3>بدّل الشخصية (تجربة)</h3><p class="sub2">عشان تشوف الطرفين: العضو اللي بيحوّل، والمستلم اللي بيأكد. في النسخة الحقيقية كل واحد بيدخل بحسابه.</p>' +
+    c.members.map(m => '<div class="row" data-act="switch-to" data-mid="' + m.id + '" style="cursor:pointer">' +
+      '<div class="av">' + esc(m.name.trim().charAt(0)) + '</div><div class="grow"><div class="name">' + esc(m.name) + (m.id===S.meId?' · إنت':'') + '</div>' +
+      '<div class="sub2">دور ' + m.position + (m.role==="admin"?" · أمين":"") + '</div></div>' +
+      (m.id===S.meId?'<span style="color:var(--green)">✓</span>':'<span style="color:var(--muted)">›</span>') + '</div>').join(""));
+}
+
+/* نماذج */
+document.addEventListener("submit", function(ev){
+  const f = ev.target.closest("form[data-act]");
+  if (!f) return;
+  ev.preventDefault();
+  const act = f.getAttribute("data-act");
+  const fd = new FormData(f);
+  if (act === "claim") {
+    const c = circleById(f.getAttribute("data-id"));
+    const inst = c.installments.find(i => i.id === f.getAttribute("data-ins"));
+    const method = f.getAttribute("data-method") === "cash" ? "cash" : "transfer";
+    const ref = (fd.get("reference")||"").toString();
+    const note = (fd.get("note")||"").toString();
+    const file = f.querySelector('input[type="file"]');
+    const go = (proof) => {
+      if (!claimPayment(c, inst, ref, note, proof, method)) return;
+      const rec = memberById(c, inst.receiverId);
+      location.hash = "#/circle/" + c.id; route();
+      openSheet('<h3>اتسجلت ✓</h3><p class="sub2">الدفعة بقت «مستنية تأكيد». ' + esc(rec.name) + ' هو اللي بيأكد إنه استلم — لحد ما يأكد مابتتحسبش متأخرة عليك.</p>' +
+        '<div class="row-btns" style="margin-top:14px"><button class="btn light" data-act="close-sheet">تمام</button>' +
+        '<button class="btn" data-act="switch-to" data-mid="' + rec.id + '" data-goto="#/confirm">شوف كأنك ' + esc(rec.name.split(" ")[0]) + '</button></div>');
+    };
+    if (file && file.files && file.files[0]) {
+      const fr = new FileReader();
+      fr.onload = () => { compress(fr.result, go); };
+      fr.readAsDataURL(file.files[0]);
+    } else go(null);
+  }
+  if (act === "join-submit") {
+    const code = f.getAttribute("data-code");
+    const c = S.circles.find(x => (x.inviteCode||"").toUpperCase() === code.toUpperCase());
+    if (!c) return;
+    c.joinRequests.push({ id: uid("j"), name: fd.get("name"), phone: fd.get("phone"), instapay: fd.get("instapay"), at: new Date().toISOString() });
+    notify(c, c.adminId, "طلب انضمام جديد", fd.get("name") + " عايز ينضم للجمعية");
+    save(); location.hash = "#/home"; route(); toast("طلبك اتبعت — مستني موافقة الأمين");
+  }
+  if (act === "save-profile") {
+    const c = myCircle(), m = meIn(c);
+    const v = (fd.get("instapay")||"").toString().trim();
+    if (!v) { toast("اكتب عنوان انستاباي"); return; }
+    if (v !== m.instapay) {
+      m.instapayOld = m.instapay; m.instapay = v; m.kind = v.indexOf("@") > 0 ? "ipa" : "phone";
+      m.addressUpdatedAt = new Date().toISOString();
+      m.addressHistory = m.addressHistory || [];
+      m.addressHistory.push({ at: m.addressUpdatedAt, from: m.instapayOld, to: v });
+      // لو إنت مستلم الشهر اللي بيتحصّل ولسه محدش سجّل دفع، العنوان المسجل للشهر بيتحدث معاك
+      const cur = currentRound(c);
+      const rr = cur && cur.beneficiaryId === m.id ? c.rounds.find(r => r.no === cur.no) : null;
+      const claimedYet = rr ? c.payments.some(pp => pp.installmentId && pp.installmentId.indexOf("ins-" + rr.no + "-") === 0) : false;
+      if (rr && rr.payTo && !claimedYet) {
+        rr.payToOld = rr.payToOld || []; rr.payToOld.push(rr.payTo);
+        rr.payTo = snapPayTo(m, iso(new Date()));
+      }
+      audit(c, "تغيير عنوان انستاباي", v + (rr && !claimedYet ? " · اتحدث عنوان الشهر الحالي" : ""));
+      toast("اتحفظ — أي حد حوّل على العنوان القديم هيتنبّه");
+    } else toast("مفيش تغيير");
+    save(); route();
+  }
+});
+document.addEventListener("change", function(ev){
+  const t = ev.target;
+  const act = t.getAttribute && t.getAttribute("data-act");
+  if (act === "admin-month") {
+    const id = t.getAttribute("data-id");
+    S.view[id] = Object.assign({}, S.view[id], { month: Number(t.value) });
+    save(); route(); return;
+  }
+  if (act === "vis-toggle") {
+    const c = circleById(t.getAttribute("data-id")); if (!c) return;
+    const k = t.getAttribute("data-k");
+    visOf(c)[k] = !!t.checked;
+    const row = VIS_ROWS.find(r => r[0] === k) || ["", "الحقل"];
+    audit(c, t.checked ? "فتح ظهور" : "قفل ظهور", row[1]);
+    save(); toast((t.checked ? "بقى ظاهر للأعضاء: " : "اتقفل عن الأعضاء: ") + row[1]); return;
+  }
+  if (act === "perm-toggle") {
+    const c = circleById(t.getAttribute("data-id")); if (!c) return;
+    const mid = t.getAttribute("data-mid"), k = t.getAttribute("data-k");
+    const e = adminEntry(c, mid); if (!e || !canManageAdmin(c, mid)) return;
+    e.perms = Object.assign({}, PERM_DEFAULT, e.perms || {}); e.perms[k] = !!t.checked;
+    const row = PERM_ROWS.find(r => r[0] === k) || ["", "الصلاحية"];
+    audit(c, (t.checked ? "منح صلاحية" : "سحب صلاحية"), adminName(c, mid) + " · " + row[1]);
+    save(); toast(adminName(c, mid) + ": " + (t.checked ? "+ " : "− ") + row[1]); return;
+  }
+  if (act === "pay-for-sel") {
+    const insId = t.value; if (!insId) return;
+    location.hash = "#/pay/" + insId; route(); return;
+  }
+});
+document.addEventListener("input", function(ev){
+  const t = ev.target;
+  if (t.id === "insInput") {
+    const v = Number(t.value) || 0;
+    DRAFT.installment = v;
+    const out = document.getElementById("totalOut");
+    if (out) out.textContent = money(v * DRAFT.members);
+    document.querySelectorAll(".choice").forEach(b => b.classList.toggle("on", Number(b.getAttribute("data-v")) === v));
+  }
+  if (t.getAttribute("data-act") === "draft-due") {
+    DRAFT.dueDay = Math.min(28, Math.max(1, Number(t.value) || 25));
+  }
+});
+
+/* صور التحويل: تصغير قبل التخزين */
+function compress(dataUrl, cb){
+  const img = new Image();
+  img.onload = function(){
+    try{
+      const max = 900, sc = Math.min(1, max / Math.max(img.width, img.height));
+      const cv = document.createElement("canvas");
+      cv.width = Math.round(img.width * sc); cv.height = Math.round(img.height * sc);
+      cv.getContext("2d").drawImage(img, 0, 0, cv.width, cv.height);
+      cb(cv.toDataURL("image/jpeg", 0.6));
+    }catch(e){ cb(null); }
+  };
+  img.onerror = () => cb(null);
+  img.src = dataUrl;
+}
+
+/* ============================ البداية ============================ */
+load();
+if (!location.hash) location.hash = "#/home";
+window.addEventListener("hashchange", route);
+route();
+
+/* تثبيت التطبيق: service worker بيخلي البرنامج يفتح من غير إنترنت */
+if ("serviceWorker" in navigator && location.protocol.indexOf("http") === 0) {
+  window.addEventListener("load", function(){
+    navigator.serviceWorker.register("./sw.js").catch(function(){});
+  });
+}
+</script>
+</body>
+</html>

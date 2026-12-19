@@ -280,6 +280,7 @@ const ICONS = {
   card:'<rect x="2.5" y="5" width="19" height="14" rx="3"/><path d="M2.5 10h19"/>',
   user:'<circle cx="12" cy="8" r="3.6"/><path d="M4.5 21c1.2-4 4-6 7.5-6s6.3 2 7.5 6"/>',
   plus:'<path d="M12 5v14M5 12h14"/>',
+  install:'<rect x="6.2" y="2.4" width="11.6" height="19.2" rx="2.8"/><path d="M12 6.4v6.4" stroke-width="2.3"/><path d="M9.2 10 12 12.8 14.8 10" stroke-width="2.3"/>',
   calendar:'<rect x="3.5" y="5" width="17" height="16" rx="3"/><path d="M8 3v4M16 3v4M3.5 10h17"/>',
   copy:'<rect x="9" y="9" width="11" height="11" rx="2.5"/><path d="M15 5.5A2.5 2.5 0 0 0 12.5 3H6a3 3 0 0 0-3 3v6.5A2.5 2.5 0 0 0 5.5 15"/>',
   zap:'<path d="M13 2 4 14h6l-1 8 9-12h-6z"/>',
@@ -797,6 +798,30 @@ window.addEventListener("appinstalled", function(){
   route();
   toast("اتثبّت — الأيقونة بقت على شاشتك");
 });
+/* جهات الاتصال: API المتصفح بيدي عضو واحد بس، ومش موجود على كل الأجهزة */
+function hasContactsPicker(){
+  try{ return !!(navigator.contacts && typeof navigator.contacts.select === "function"); }catch(e){ return false; }
+}
+function contactBtnHTML(nameId, phoneId){
+  if (!hasContactsPicker()) return '';
+  return '<button type="button" class="btn sm light" style="margin-top:8px;width:100%;display:flex;align-items:center;justify-content:center;gap:7px" data-act="import-contact" data-nm="' + nameId + '" data-ph="' + phoneId + '">' +
+    ic("user", 16) + ' استورد من جهات الاتصال</button>' +
+    '<div class="tiny muted" style="margin-top:6px">هيفتح دفتر تليفونك وإنت تختار عضو واحد. التطبيق مش بيشوف باقي الأرقام ومش بيحفظ غير اللي تختاره.</div>';
+}
+function installCardHTML(){
+  if (!canShowInstall()) return '';
+  const ready = !!deferredPrompt;
+  return '<div class="card" style="border:1.5px solid var(--green);background:#F3F8F5">' +
+    '<div style="display:flex;gap:12px;align-items:flex-start">' +
+      '<div class="av" style="width:48px;height:48px;flex:0 0 auto;background:var(--green);color:#fff">' + ic("install", 28) + '</div>' +
+      '<div class="grow"><div class="name" style="font-size:15.5px">ثبّت التطبيق على الموبايل</div>' +
+      '<div class="sub2" style="margin-top:3px">يفتح من غير ما تدور على اللينك، وبيوصلك التنبيه</div></div>' +
+    '</div>' +
+    '<button class="btn" style="margin-top:12px" data-act="install">' + (ready ? 'ثبّت دلوقتي' : 'اعرف خطوات التثبيت') + '</button>' +
+    '<div class="tiny muted" style="margin-top:8px;text-align:center">' +
+      (ready ? 'دوسة واحدة، والمتصفح هيسألك تأكيد التثبيت' : 'المتصفح ده مش بيعرض تأكيد تثبيت — دوس وهقولك تعملها إزاي بإيدك في 3 خطوات') +
+    '</div></div>';
+}
 function openInstallSheet(){
   const link = location.origin + location.pathname;
   const ua = navigator.userAgent || "";
@@ -964,7 +989,6 @@ function header(title, sub, opts){
       (sub ? '<div class="brand-sub">' + esc(sub) + '</div>' : '') + '</div>' +
     '</div>' +
     '<div style="display:flex;gap:8px;flex:0 0 auto">' +
-      (opts.install && canShowInstall() ? '<button class="iconbtn" data-act="install" aria-label="ثبّت التطبيق" title="ثبّت التطبيق">' + ic("download", 20) + '</button>' : '') +
       (opts.bell === false ? "" : '<a class="iconbtn" href="#/notifications">' + ic("bell", 20) + (unreadCount() ? '<i class="dot"></i>' : '') + '</a>') +
       (opts.back ? '<a class="iconbtn" href="' + opts.back + '">›</a>' : '') +
     '</div>' +
@@ -1386,6 +1410,7 @@ function viewHome(){
   if (!circles.length) {
     html += '<div class="card empty"><div style="font-size:34px">📒</div><p>لسه مفيش جمعية.<br>اعمل واحدة، وابعت الكود لأصحابك.</p><a class="btn" href="#/create">اعمل جمعية</a></div>';
   }
+  html += installCardHTML();
   if (circles.length) html += '<div class="section-title"><h3>جمعياتي</h3></div>';
   circles.forEach(c => { html += circleSummary(c); });
   return html + nav("home");
@@ -1798,8 +1823,8 @@ function viewJoinForm(code){
   html += '<div class="card"><div class="row-between"><div><div class="name">' + esc(c.name) + '</div><div class="sub2">' + c.membersCount + ' عضو · قسط ' + money(c.installment) + ' ج.م</div></div>' +
     '<div class="badge" style="background:var(--green-soft);color:var(--green)">كود ' + esc(c.inviteCode) + '</div></div></div>';
   html += '<form class="card" data-act="join-submit" data-code="' + esc(code) + '">' +
-    '<div class="field"><label>اسمك</label><input class="input" name="name" required></div>' +
-    '<div class="field"><label>رقم الموبايل</label><input class="input ltr" name="phone" inputmode="numeric" required placeholder="01x xxx xxxx"></div>' +
+    '<div class="field"><label>اسمك</label><input class="input" id="joinName" name="name" required></div>' +
+    '<div class="field"><label>رقم الموبايل</label><input class="input ltr" id="joinPhone" name="phone" inputmode="numeric" required placeholder="01x xxx xxxx">' + contactBtnHTML("joinName","joinPhone") + '</div>' +
     '<div class="field"><label>عنوان انستاباي (رقم أو IPA)</label><input class="input ltr" name="instapay" required placeholder="name@instapay.invalid"></div>' +
     '<button class="btn" type="submit">ابعت طلب الانضمام</button></form>';
   html += '<div class="note">الأمين بيوافق، وبعدها بس بتشوف الجمعية. عنوان انستاباي بيتسجل مرة واحدة، وأي تغيير بيتسجل بتاريخه.</div>';
@@ -1861,6 +1886,7 @@ function viewAccount(){
     '<div class="sub2" style="margin-bottom:10px">ده العنوان اللي الأعضاء بيحوّلوا عليه في شهرك. أي تغيير بيتسجل بتاريخه، واللي حوّل على العنوان القديم بيتنبّه.</div>' +
     '<button class="btn ghost" type="submit">احفظ العنوان</button></form></div>';
 
+  html += installCardHTML();
   html += '<div class="card"><div class="section-title" style="margin:0 0 8px"><h3>التطبيق ده إيه</h3></div>' +
     '<div class="sub2">دفتر للجمعية: مين في الدور، مين حوّل، مين استلم. مفيش محفظة، مفيش رسوم، مفيش غرامات، ومفيش فلوس بتعدي من التطبيق. التحويل بيحصل على انستاباي بين الأعضاء، والتطبيق بيسجّل ويطابق بس.</div>' +
     '<div class="hr"></div><div class="sub2">وضع تجريبي: البيانات محفوظة على الجهاز ده بس، ومفيش حسابات حقيقية ولا سيرفر.</div></div>';
@@ -1961,6 +1987,24 @@ document.addEventListener("click", function(ev){
       } else {
         openInstallSheet();
       }
+      break;
+    }
+    case "import-contact": {
+      if (!hasContactsPicker()) { toast("جهات الاتصال مش متاحة على المتصفح ده — اكتب الرقم بإيدك"); break; }
+      const nmEl = document.getElementById(d.nm), phEl = document.getElementById(d.ph);
+      let p;
+      try { p = navigator.contacts.select(["name", "tel"], { multiple: false }); }
+      catch(e) { toast("المتصفح مش سامح بالقراءة — اكتب الرقم بإيدك"); break; }
+      Promise.resolve(p).then(function(list){
+        if (!list || !list.length) return;
+        const one = list[0] || {};
+        const nm = (one.name && one.name[0]) ? String(one.name[0]).trim() : "";
+        const tel = (one.tel && one.tel[0]) ? String(one.tel[0]).trim() : "";
+        if (nm && nmEl) nmEl.value = nm;
+        if (tel && phEl) phEl.value = tel;
+        if (tel) toast("اتقرأ " + (nm || "الرقم") + " — راجع البيانات قبل ما تحفظ");
+        else toast("العضو ده مالوش رقم محفوظ في التليفون — اكتبه بإيدك");
+      }).catch(function(){});
       break;
     }
     case "copy": copyText(el.getAttribute("data-copy"), el.getAttribute("data-copy-msg") || "اتنسخ"); break;
@@ -2147,7 +2191,7 @@ document.addEventListener("click", function(ev){
     case "add-member":
       openSheet('<h3>إضافة عضو بالرقم</h3>' +
         '<div class="field"><label>الاسم</label><input class="input" id="amName" placeholder="اسم العضو"></div>' +
-        '<div class="field"><label>الموبايل</label><input class="input ltr" id="amPhone" inputmode="numeric" placeholder="01x xxx xxxx"></div>' +
+        '<div class="field"><label>الموبايل</label><input class="input ltr" id="amPhone" inputmode="numeric" placeholder="01x xxx xxxx">' + contactBtnHTML("amName","amPhone") + '</div>' +
         '<div class="field"><label>عنوان انستاباي</label><input class="input ltr" id="amIpa" placeholder="name@instapay.invalid"></div>' +
         '<div class="row-btns"><button class="btn light" data-act="close-sheet">إلغاء</button>' +
         '<button class="btn" data-act="add-member-yes" data-id="' + id + '">ضيف العضو</button></div>'); break;

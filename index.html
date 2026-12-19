@@ -1492,7 +1492,12 @@ function viewPay(instId){
 
   if (st !== "due" && st !== "late") {
     html += '<div class="card"><div class="row-between"><div><div class="name">' + STLABEL[st] + (p ? " · " + methodLabel(p) : "") + '</div>' +
-      '<div class="sub2">' + (p ? (p.reference ? "رقم العملية <span class='num'>" + esc(p.reference) + "</span> · " : "") + dstr(p.claimedAt) : "") + '</div></div>' + stTag(inst) + '</div>';
+      '<div class="sub2">' + (p ? (p.reference ? "رقم العملية <span class='num'>" + esc(p.reference) + "</span> · " : "") + dstr(p.claimedAt) : "") + '</div></div>' + stTag(inst) + '</div>' +
+      (p ? '<div class="row-between" style="margin-top:10px"><div class="big num" style="font-size:24px">' + money(p.confirmedAmount != null ? p.confirmedAmount : p.claimedAmount) + ' <span class="tiny muted">ج.م</span></div>' +
+        '<div style="text-align:left"><div class="sub2">' + (p.forWhomId && p.payerId !== p.forWhomId ? "بدل " + esc(adminName(c, p.forWhomId)) : "قسط " + mstr(inst.dueDate)) + '</div>' +
+        '<div class="tiny muted">' + (p.reference ? "رقم " + esc(p.reference) : "كاش من غير رقم") + '</div></div></div>' +
+        (p.note ? '<div class="note" style="margin-top:10px">ملاحظتك: ' + esc(p.note) + '</div>' : '') +
+        (p.paidTo ? '<div class="tiny muted" style="margin-top:8px">العنوان المسجل وقتها: <span class="num" dir="ltr">' + esc(p.paidTo.instapay) + '</span></div>' : '') : '') ;
     if (p && p.forWhomId && p.forWhomId !== p.payerId) html += '<div class="note" style="margin-top:10px">دفعها ' + esc(adminName(c, p.payerId)) + ' بدل ' + esc(adminName(c, p.forWhomId)) + '.</div>';
     if (p && p.paidTo) html += '<div class="note" style="margin-top:10px">التحويل كان على العنوان المسجل وقتها: <span class="num" dir="ltr">' + esc(p.paidTo.instapay) + '</span></div>';
     if (st === "claimed" || st === "pending") html += '<div class="note" style="margin-top:10px">' + esc(rec.name) + ' هو اللي بيأكد إنه استلم. لحد ما يأكد، الدفعة مستنية تأكيد ومابتتحسبش متأخرة عليك.</div>';

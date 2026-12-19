@@ -256,6 +256,11 @@ function addrHTML(a){
   if (i < 0) return '<span class="ap">' + esc(s) + '</span>';
   return '<span class="ap">' + esc(s.slice(0, i)) + '</span><wbr><span class="ap">@' + esc(s.slice(i + 1)) + '</span>';
 }
+function linkHTML(u){
+  return esc(String(u == null ? "" : u)).replace(/[^\/]+\/?|\//g, function(m){
+    return m === "/" ? "/<wbr>" : '<span class="ap">' + m + '</span>';
+  });
+}
 function ic(name, size){
   const s = size || 20;
   return '<svg width="' + s + '" height="' + s + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + (ICONS[name]||"") + '</svg>';
@@ -467,8 +472,8 @@ function openInstallSheet(){
       steps.map((s,i)=>'<div class="row" style="border:0;padding:8px 0"><div class="av" style="width:26px;height:26px;font-size:12px">' + (i+1) + '</div><div class="grow sub2" style="color:var(--ink)">' + esc(s) + '</div></div>').join("") +
     '</div>' +
     '<div class="tiny muted" style="margin-bottom:6px">أو افتح اللينك على أي جهاز:</div>' +
-    '<div class="ipay" style="margin-bottom:12px;padding:12px"><div class="addr" style="margin:0"><div class="val" style="font-size:12.5px">' + esc(link) + '</div>' +
-    '<button class="copy" data-act="copy" data-copy="' + esc(link) + '">انسخ ' + ic("copy", 15) + '</button></div></div>' +
+    '<div class="ipay" style="margin-bottom:12px;padding:12px"><div class="addr" style="margin:0"><div class="val" style="font-size:12.5px">' + linkHTML(link) + '</div>' +
+    '<button class="copy" data-act="copy" data-copy="' + esc(link) + '" data-copy-msg="اتنسخ لينك التطبيق — افتحه على أي جهاز">انسخ ' + ic("copy", 15) + '</button></div></div>' +
     '<button class="btn light" data-act="close-sheet">تمام</button>');
 }
 
@@ -839,7 +844,7 @@ function viewPay(instId){
 
   html += '<div class="ipay"><div class="lbl">' + ic("zap",14) + ' انستاباي ' + esc(rec.name.split(" ")[0]) + ' · هو اللي سجّله بنفسه</div>' +
     '<div class="addr"><div class="val">' + addrHTML(rec.instapay) + '</div>' +
-    '<button class="copy" data-act="copy" data-copy="' + esc(rec.instapay) + '">انسخ ' + ic("copy",15) + '</button></div>' +
+    '<button class="copy" data-act="copy" data-copy="' + esc(rec.instapay) + '" data-copy-msg="اتنسخ عنوان تجريبي — مش عنوان حقيقي ومش بيستقبل فلوس">انسخ ' + ic("copy",15) + '</button></div>' +
     '<div class="sub" style="margin-top:10px;font-size:12px;opacity:.85">أو على رقمه <span class="num">' + esc(rec.phone) + '</span> · التطبيق مابيتحققش من التحويل، المستلم هو اللي بيأكد.</div></div>';
 
   html += '<div class="steps3"><div><b>1</b>انسخ العنوان</div><div><b>2</b>حوّل من تطبيق بنكك</div><div><b>3</b>ارجع سجّل رقم العملية</div></div>';
@@ -1139,7 +1144,7 @@ document.addEventListener("click", function(ev){
       }
       break;
     }
-    case "copy": copyText(el.getAttribute("data-copy"), "اتنسخ عنوان تجريبي — مش عنوان حقيقي ومش بيستقبل فلوس"); break;
+    case "copy": copyText(el.getAttribute("data-copy"), el.getAttribute("data-copy-msg") || "اتنسخ"); break;
     case "tab": S.view[id] = { tab: d.tab }; save(); route(); break;
     case "print": window.print(); break;
     case "switch-user": openSwitch(); break;

@@ -331,6 +331,10 @@ function migrate(){
     else Object.keys(VIS_DEFAULT).forEach(k => { if (typeof c.visibility[k] !== "boolean") { c.visibility[k] = VIS_DEFAULT[k]; changed = true; } });
     if (!Array.isArray(c.admins)) { c.admins = []; changed = true; }
     if (!c.agreement) { c.agreement = { version: 1, acceptedBy: [], clause: "" }; changed = true; }
+    if (!Array.isArray(c.agreement.versions) || !c.agreement.versions.length) {
+      c.agreement.versions = [{ version: c.agreement.version || 1, at: new Date().toISOString(), clause: c.agreement.clause || "", terms: agreementTerms(c), byMid: c.adminId }];
+      changed = true;
+    }
     if (ensureSnapshots(c)) changed = true;
     (c.payments || []).forEach(p => {
       if (!p.method) { p.method = p.reference ? "transfer" : "cash"; changed = true; }
@@ -442,6 +446,7 @@ function seed(){
   circle.audit.push({ id: uid("aud"), at: start, actorId: "mem-1", action: "إنشاء الجمعية", detail: "8 أعضاء · 2,000 ج.م شهريًا", ref: null });
   circle.audit.push({ id: uid("aud"), at: addDays(new Date(), -20).toISOString(), actorId: "mem-1", action: "تعيين أمين", detail: "منى عبد الله · تأكيد الدفعات والأعضاء", ref: null });
   circle.agreement.acceptedBy = members.slice(0,6).map((m,i) => ({ mid: m.id, at: addDays(new Date(), -19+i).toISOString(), version: 1 }));
+  circle.agreement.versions = [{ version: 1, at: addDays(new Date(), -20).toISOString(), clause: "", terms: agreementTerms(circle), byMid: "mem-1" }];
 
   return { version: 3, meId: "mem-4", view: {}, circles: [circle], blocked: {} };
 }
@@ -496,6 +501,7 @@ const PERM_ROWS = [
 const PERM_DEFAULT = { confirm:true, members:true, order:false, visibility:false, close:false, appoint:false };
 function visOf(c){ if (!c.visibility) c.visibility = Object.assign({}, VIS_DEFAULT); return c.visibility; }
 function canSee(c, k){ if (!c) return true; if (isAdmin(c)) return true; return visOf(c)[k] !== false; }
+function membersWord(n){ n = Number(n)||0; return n === 1 ? "عضو واحد" : n === 2 ? "عضوين" : n + " أعضاء"; }
 function mlabel(c, m){ if (!m) return "—"; if (m.id === S.meId) return m.name + " (أنت)"; return canSee(c,"showNames") ? m.name : "عضو " + m.position; }
 function adminEntry(c, mid){ return ((c && c.admins) || []).find(a => a.mid === mid); }
 function permsOf(c, mid){
@@ -547,13 +553,23 @@ function replaceMember(c, outMid, data){
   }
   const cur = currentRound(c) || c.rounds[0];
   const fromNo = cur ? cur.no : 1;
-  c.rounds.filter(r => r.no >= fromNo).forEach(r => {
-    if (c.installments.some(i => i.roundNo === r.no && i.memberId === newM.id)) return;
-    c.installments.push({ id: uid("ins"), roundNo: r.no, memberId: newM.id, amount: c.installment,
-      dueDate: r.dueDate, status: "due", confirmedTotal: 0, claimedAt: null, receiverId: r.beneficiaryId });
+  // اللي خرج: أقساطه اللي لسه ما دفعش بتتحول للجديد، واللي دفعه بالفعل مابيتكررش عليه
+  const mineAll = c.installments.filter(i => i.memberId === out.id && i.roundNo >= fromNo);
+  const unpaid = mineAll.filter(i => i.status === "due" || i.status === "late");
+  const paidAlready = mineAll.filter(i => i.status === "confirmed" || i.status === "partial");
+  unpaid.forEach(i => {
+    const round = c.rounds.find(r => r.no === i.roundNo);
+    if (!c.installments.some(x => x.roundNo === i.roundNo && x.memberId === newM.id)) {
+      c.installments.push({ id: uid("ins"), roundNo: i.roundNo, memberId: newM.id, amount: i.amount,
+        dueDate: i.dueDate, status: "due", confirmedTotal: 0, claimedAt: null,
+        receiverId: round ? round.beneficiaryId : i.receiverId, inheritedFromMemberId: out.id, inheritedAt: new Date().toISOString() });
+    }
+    i.status = "waived"; i.waivedReason = "اتحولت لعضو جديد"; i.replacedByMemberId = newM.id;
   });
-  c.installments.filter(i => i.memberId === out.id && i.roundNo >= fromNo && (i.status === "due" || i.status === "late"))
-    .forEach(i => { i.status = "waived"; i.waivedReason = "اتحول مكانه لعضو جديد"; i.replacedByMemberId = newM.id; });
+  newM.inheritedRounds = unpaid.map(i => i.roundNo).sort((a,b) => a-b);
+  newM.inheritedFrom = out.name;
+  newM.inheritedAt = new Date().toISOString();
+  newM.settledBeforeRounds = paidAlready.map(i => i.roundNo).sort((a,b) => a-b);
   out.status = "left"; out.leftAt = new Date().toISOString(); out.replacedBy = newM.id;
   c.membersCount = c.members.filter(m => m.status === "active").length;
   audit(c, "استبدال عضو", out.name + " ← " + newM.name + " · نفس الدور رقم " + out.position);
@@ -602,18 +618,35 @@ function requestExit(c, mid, reason){
 function agreementTerms(c){
   const total = money(c.installment * c.membersCount);
   const t = [
-    "الجمعية دي اتفاق بين " + c.membersCount + " أعضاء. القسط " + money(c.installment) + " ج.م كل شهر، ميعاده يوم " + c.dueDay + " من الشهر، ومدة الجمعية " + (c.rounds.length || c.membersCount) + " شهور.",
+    "الجمعية دي اتفاق بين " + membersWord(c.membersCount) + ". القسط " + money(c.installment) + " ج.م كل شهر، ميعاده يوم " + c.dueDay + " من الشهر، ومدة الجمعية " + (c.rounds.length || c.membersCount) + " شهور.",
     "كل عضو بياخد " + total + " ج.م مرة واحدة في دوره. الترتيب اللي في التطبيق هو اللي بيمشي، وأي تغيير فيه بعد أول استلام محتاج موافقة كل الأعضاء.",
     "الفلوس بتتحول من عضو لعضو على انستاباي على طول. التطبيق ده دفتر بس: مابيمسكش فلوس، مابيدفعش حد، ومابياخدش رسوم ولا غرامات.",
     "القسط بيتحسب مدفوع لما اللي بياخد الدور يقول «استلمت» — تحويل أو كاش. محدش يقدر لوحده يقول إنه دفع ويقفل القسط على نفسه.",
     "التأخير بيتسجل ومش بيتمسح. لو سجلت دفعة ومحدش أكدها: 7 أيام تبقى معلّقة، و14 يوم تبقى متنازع عليها والأمين بيراجعها.",
     "اللي استلم دوره وعليه أقساط لسه: بيتعهد إنه يسدد الباقي كله أو يتفق على تسوية مكتوبة، والاتفاق ده لازم يحصل قبل أي خروج من الجمعية، وبيتكتب في المحضر.",
-    "ولحد ما يحصل السداد أو التسوية، استلامه بيتعلّق: ماياخدش دور تاني في الجمعية دي، والتعليق ده بيمشي معاه في أي جمعية تانية في التطبيق.",
+    "ولحد ما يحصل السداد أو التسوية، استلامه بيتعلّق في أي جمعية تانية في التطبيق، والتعليق بيتشال أول ما يسدد أو يتفق على التسوية.",
     "لو عضو عايز يخرج نص الطريق: بييجي عضو جديد ياخد مكانه ودوره، والأرقام بتاعة اللي خرج (دفع واستلم والصافي) بتفضل مسجلة زي ما هي. مفيش رقم بيتمسح ومفيش حساب بيتبني من الأول.",
     "مفيش حذف لأي حركة: كل حاجة بتتسجل باسم صاحبها وبتاريخها، والسجل هو اللي بيتكلم لو حصل خلاف."
   ];
   if (c.agreement && c.agreement.clause) t.push("شرط إضافي من أمين الجمعية: " + c.agreement.clause);
   return t;
+}
+function agreementSnapshot(c, byMid){
+  c.agreement = c.agreement || { version: 1, acceptedBy: [], clause: "", versions: [] };
+  c.agreement.versions = c.agreement.versions || [];
+  c.agreement.versions.push({
+    version: c.agreement.version || 1,
+    at: new Date().toISOString(),
+    clause: c.agreement.clause || "",
+    terms: agreementTerms(c),
+    byMid: byMid || S.meId
+  });
+  return c.agreement.versions[c.agreement.versions.length - 1];
+}
+function versionText(c, v){
+  const snap = ((c.agreement || {}).versions || []).find(x => x.version === v);
+  if (snap) return snap.terms;
+  return agreementTerms(c);
 }
 function hasAccepted(c, mid){
   const a = c.agreement || {}; const v = a.version || 1;
@@ -1149,12 +1182,22 @@ function viewAgree(id){
   const terms = agreementTerms(c);
   const acc = hasAccepted(c, S.meId);
   const mine = ((c.agreement||{}).acceptedBy||[]).find(x => x.mid === S.meId && x.version === (c.agreement.version||1));
+  const curV = c.agreement.version || 1;
   let html = backHeader("اتفاق " + c.name, "#/circle/" + c.id);
-  html += '<div class="card"><div class="row-between"><div class="sub2">نسخة ' + (c.agreement.version||1) + ' · ' + c.membersCount + ' عضو</div>' +
+  html += '<div class="card"><div class="row-between"><div class="sub2">نسخة ' + curV + ' · ' + membersWord(c.membersCount) + '</div>' +
     (acc ? '<span class="tag t-confirmed">وافقت ' + dstr(mine.at) + '</span>' : '<span class="tag t-claimed">لسه ما وافقتش</span>') + '</div>' +
     '<div class="hr"></div>' + terms.map((t,i) => '<div style="display:flex;gap:8px;margin-bottom:10px">' +
       '<span class="tiny muted num" style="flex:0 0 16px;padding-top:2px">' + (i+1) + '</span><div class="small">' + esc(t) + '</div></div>').join("") +
     (acc ? '' : '<button class="btn" data-act="accept-agree" data-id="' + c.id + '">أوافق على الاتفاق</button>') + '</div>';
+  const older = ((c.agreement || {}).versions || []).filter(v => v.version < curV).sort((a,b) => b.version - a.version);
+  if (older.length) {
+    html += '<div class="card"><div class="name" style="margin-bottom:6px">النسخ القديمة</div>' +
+      '<div class="tiny muted" style="margin-bottom:8px">النص القديم محفوظ زي ما هو، والقبول القديم مابيتغيرش. أي نسخة جديدة محتاجة موافقة من جديد.</div>' +
+      older.map(v => { const acc = ((c.agreement.acceptedBy||[]).filter(x => x.version === v.version)).length;
+        return '<div class="mline" data-act="old-version" data-id="' + c.id + '" data-v="' + v.version + '" style="cursor:pointer">' +
+          '<div class="w"><b>نسخة ' + v.version + '</b><span>' + dstr(v.at) + ' · وافق عليها ' + acc + ' من ' + c.members.length + '</span></div>' +
+          '<span class="tiny" style="color:var(--green)">اقرا ›</span></div>'; }).join("") + '</div>';
+  }
   if (isAdmin(c)) {
     html += '<div class="section-title"><h3>مين وافق</h3><span class="tiny muted">' + ((c.agreement.acceptedBy||[]).filter(x=>x.version===(c.agreement.version||1)).length) + ' من ' + c.members.length + '</span></div>';
     html += '<div class="card">' + c.members.map(m => { const a = ((c.agreement||{}).acceptedBy||[]).find(x => x.mid===m.id && x.version===(c.agreement.version||1));
@@ -1183,7 +1226,7 @@ function circleSummary(c){
   return '<a href="#/circle/' + c.id + '" class="card" style="display:block">' +
     '<div class="row-between"><div class="name">' + esc(c.name) + '</div>' +
     '<span class="tag t-confirmed">' + st + '</span></div>' +
-    '<div class="sub2 num" style="margin-top:3px">القسط ' + money(c.installment) + ' ج.م · ' + c.membersCount + ' أعضاء · ' + total + ' شهور</div>' +
+    '<div class="sub2 num" style="margin-top:3px">القسط ' + money(c.installment) + ' ج.م · ' + membersWord(c.membersCount) + ' · ' + total + ' شهور</div>' +
     '<div class="progress" style="background:#EDE7DA;margin-top:10px"><i style="width:' + pct + '%"></i></div>' +
     '<div class="plabels" style="color:var(--muted)"><span>خلصنا ' + done + ' من ' + total + '</span>' +
     '<span>' + (cur ? (ben ? (ben.id===S.meId?"الشهر ده ليك": "الشهر ده لـ " + esc(ben.name.split(" ")[0])) : "") + " · " + dstr(cur.dueDate) : "") + '</span></div></a>';
@@ -1340,7 +1383,11 @@ function membersTab(c, iAmAdmin){
     html += '<div class="row"><div class="av">' + esc(m.name.trim().charAt(0)) + '</div>' +
       '<div class="grow"><div class="name">' + esc(mlabel(c, m)) + (m.role==="admin"?' <span class="tiny muted">· أمين</span>':'') + (adminEntry(c,m.id)?' <span class="tiny muted">· أمين</span>':'') + '</div>' +
       (canSee(c,"showInstapay") ? '<div class="sub2" dir="ltr">' + addrHTML(m.instapay) + '</div>' : '') +
-      (canSee(c,"showPhones") ? '<div class="sub2 num" dir="ltr">' + esc(m.phone) + '</div>' : '') + '</div>' +
+      (canSee(c,"showPhones") ? '<div class="sub2 num" dir="ltr">' + esc(m.phone) + '</div>' : '') +
+      (m.tookOverFromName ? '<div class="tiny" style="color:var(--green)">خد مكان ' + esc(m.tookOverFromName) + ' · ' + dstr(m.tookOverAt) +
+        (m.inheritedRounds && m.inheritedRounds.length ? ' · عليه أقساط ' + m.inheritedRounds.join('، ') : ' · ماعليهوش أقساط موروثة') + '</div>' : '') +
+      (m.settledBeforeRounds && m.settledBeforeRounds.length ? '<div class="tiny muted">شهور مسددة قبل ما يجي: ' + m.settledBeforeRounds.join('، ') + '</div>' : '') +
+      (m.status === "left" ? '<div class="tiny" style="color:var(--orange)">خرج ' + dstr(m.leftAt) + (m.replacedBy ? ' · مكانه عضو جديد' : '') + '</div>' : '') + '</div>' +
       '<div style="text-align:left"><div class="tiny muted">دور ' + m.position + '</div>' +
       (showLate ? (t.late ? '<span class="tag t-late num">' + t.late + ' تأخير</span>' : '<span class="tag t-confirmed">منتظم</span>') : '') +
       (showMoney ? '<div class="tiny muted num" style="margin-top:2px">دفع ' + money(t.paid) + '</div>' : '') + '</div></div>';
@@ -1800,10 +1847,22 @@ document.addEventListener("click", function(ev){
     case "save-clause": {
       const v = ((document.getElementById("agreeClause")||{}).value || "").trim();
       if (v === ((c.agreement||{}).clause||"")) { toast("مفيش تغيير"); break; }
-      c.agreement = c.agreement || { version:1, acceptedBy:[], clause:"" };
-      c.agreement.clause = v; c.agreement.version = (c.agreement.version||1) + 1; c.agreement.acceptedBy = [];
-      audit(c, "تعديل الاتفاق", v ? "شرط إضافي: " + v : "اتشال الشرط الإضافي");
-      save(); route(); toast("اتعملت نسخة جديدة — الكل لازم يوافق من جديد"); break;
+      c.agreement = c.agreement || { version:1, acceptedBy:[], clause:"", versions:[] };
+      c.agreement.clause = v;
+      c.agreement.version = (c.agreement.version||1) + 1;
+      agreementSnapshot(c, S.meId);   // النص القديم بيفضل محفوظ بنسخته، والقبولات القديمة مابتتمسحش
+      audit(c, "تعديل الاتفاق", (v ? "شرط إضافي: " + v : "اتشال الشرط الإضافي") + " · نسخة " + c.agreement.version);
+      save(); route(); toast("اتعملت نسخة " + c.agreement.version + " — الكل لازم يوافق من جديد، والنسخ القديمة محفوظة"); break;
+    }
+    case "old-version": {
+      const v = Number(d.v);
+      const snap = ((c.agreement||{}).versions||[]).find(x => x.version === v);
+      const acc = ((c.agreement||{}).acceptedBy||[]).filter(x => x.version === v);
+      openSheet('<h3>نص الاتفاق — نسخة ' + v + '</h3>' +
+        '<div class="sub2" style="margin-bottom:10px">' + (snap ? "اتكتبت " + dstr(snap.at) : "نسخة قديمة") + ' · وافق عليها ' + acc.length + ' من ' + c.members.length + '</div>' +
+        (snap ? snap.terms.map((t,i) => '<div style="display:flex;gap:8px;margin-bottom:8px"><span class="tiny muted num" style="flex:0 0 16px">' + (i+1) + '</span><div class="small">' + esc(t) + '</div></div>').join("") : '<div class="sub2">النص مش محفوظ.</div>') +
+        '<button class="btn light" style="margin-top:8px" data-act="close-sheet">تمام</button>');
+      break;
     }
     case "appoint": {
       const cand = c.members.filter(m => m.id !== c.adminId && !adminEntry(c, m.id));

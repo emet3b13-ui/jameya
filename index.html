@@ -346,6 +346,15 @@ function migrate(){
       m.name = taken ? "محمود الألفي" : "محمود";
       changed = true;
     });
+    // بيانات قديمة: قسط صاحب الدور في أي دور (فات أو جاي) بيتقفل "دوره" — مابيدفعش لنفسه
+    (c.installments || []).forEach(i => {
+      const rd = (c.rounds || []).find(r => r.no === i.roundNo);
+      if (!rd || rd.beneficiaryId !== i.memberId) return;
+      const st = eff(i);
+      if (st === "due" || st === "late") {
+        i.status = "waived"; i.waivedReason = "دوره — مابيدفعش لنفسه"; i.selfSettled = true; changed = true;
+      }
+    });
     // بيانات قديمة: عضو بيدفع لنفسه مستحيل — بنقفل القسط كـ"دوره" ونشيل الدفعة الوهمية
     const selfPays = (c.payments || []).filter(p => p.payerId && p.payerId === p.receiverId);
     if (selfPays.length) {
@@ -406,9 +415,11 @@ function seed(){
       payTo: snapPayTo(members[r-1], due)
     });
     members.forEach(mm => {
+      const isBen = mm.id === ("mem-" + r);
       circle.installments.push({
         id: "ins-" + r + "-" + mm.id, roundNo: r, memberId: mm.id,
-        amount: 2000, dueDate: due, status: "due", confirmedTotal: 0,
+        amount: 2000, dueDate: due, status: isBen ? "waived" : "due", confirmedTotal: 0,
+        waivedReason: isBen ? "دوره — مابيدفعش لنفسه" : null, selfSettled: isBen,
         claimedAt: null, receiverId: "mem-" + r
       });
     });
@@ -724,10 +735,22 @@ function receivedLabel(c, m){
 }
 function remainingOf(c, mid){
   return c.installments.filter(i => i.memberId === mid).reduce((a, i) => {
+    const rd = (c.rounds || []).find(r => r.no === i.roundNo);
+    if (rd && rd.beneficiaryId === mid) return a;                 // دوره — مابيدفعش لنفسه
     const st = eff(i);
     if (st === "confirmed" || st === "waived") return a;
     if (st === "claimed" || st === "pending") return a;          // دفعه ومستني تأكيد — مش فاضل عليه
     return a + Math.max(i.amount - (i.confirmedTotal || 0), 0);  // due / late / partial
+  }, 0);
+}
+/* اللي حوّله ومستني تأكيد المستلم — لسه مش محسوب في دفع */
+function inflightOf(c, mid){
+  return c.installments.filter(i => i.memberId === mid).reduce((a, i) => {
+    const rd = (c.rounds || []).find(r => r.no === i.roundNo);
+    if (rd && rd.beneficiaryId === mid) return a;
+    const st = eff(i);
+    if (st === "claimed" || st === "pending" || st === "disputed") return a + (i.amount || 0);
+    return a;
   }, 0);
 }
 function totalsOf(c, mid){
@@ -1148,12 +1171,12 @@ function viewAdmin(id){
   }).join("") + '</div>';
 
   html += '<div class="section-title"><h3>الإجمالي لكل عضو</h3><span class="tiny muted">كل الشهور</span></div>';
-  html += '<div class="card"><div class="tiny muted" style="margin-bottom:8px;line-height:1.6">دفع = إجمالي اللي حوّله · استلم = اللي خده في دوره · فاضل = اللي لسه عليه لحد آخر الجمعية (من غير اللي دفعه ومستني تأكيد)</div>' +
+  html += '<div class="card"><div class="tiny muted" style="margin-bottom:8px;line-height:1.6">دفع = إجمالي اللي اتأكد · استلم = اللي خده في دوره · فاضل = اللي لسه عليه لحد آخر الجمعية · اللي دفعه ومستني تأكيد بيتكتب تحت دفع ومش محسوب في الاتنين</div>' +
     '<table class="tbl" style="font-size:11.5px"><thead><tr><th>العضو</th><th>فاضل عليه</th><th>دفع</th><th>استلم</th><th>تأخير</th></tr></thead><tbody>' +
     c.members.slice().filter(m => m.status !== "left").sort((a,b)=> (a.position||99)-(b.position||99)).map(m => { const t = totalsOf(c, m.id); const rem = remainingOf(c, m.id);
       return '<tr><td>' + esc(mlabel(c, m)) + '</td>' +
         '<td class="num" style="font-weight:700;color:' + (rem > 0 ? 'var(--orange)' : 'var(--green)') + '">' + (rem > 0 ? money(rem) : "خلص") + '</td>' +
-        '<td class="num">' + money(t.paid) + '</td>' +
+        '<td class="num">' + money(t.paid) + (inflightOf(c, m.id) > 0 ? '<div class="tiny muted" style="font-weight:400">+ ' + money(inflightOf(c, m.id)) + ' مستني تأكيد</div>' : '') + '</td>' +
         '<td class="num">' + receivedLabel(c, m).replace("استلم ", "") + '</td>' +
         '<td class="num">' + t.late + '</td></tr>'; }).join("") +
     '</tbody></table></div>';
@@ -1689,6 +1712,7 @@ function viewStatement(circleId, mid){
     (() => { const rr = c.rounds.find(r => r.beneficiaryId === mid);
       return (rr && (rr.status === "collecting" || rr.status === "upcoming") && t.received > 0 && t.received < roundExpected(c))
         ? '<div class="note info" style="margin-top:12px">دور ' + esc(m.name.split(" ")[0]) + ' لسه بيتحصّل: وصل ' + money(t.received) + ' ج.م من ' + money(roundExpected(c)) + ' ج.م. الباقي عند الأعضاء اللي لسه ما دفعوش الشهر ده — مش مبلغ ناقص من حقه.</div>' : ''; })() +
+    (inflightOf(c, mid) > 0 ? '<div class="note info" style="margin-top:12px">' + money(inflightOf(c, mid)) + ' ج.م اتحوّلوا ومستنيين تأكيد المستلم — مش محسوبين في إجمالي دفع لحد ما يتأكدوا.</div>' : '') +
     (t.credit ? '<div class="note info" style="margin-top:12px">عندك رصيد ' + money(t.credit) + ' ج.م من زيادة تحويل — بيتحوّل للقسط اللي بعده بموافقتك.</div>' : '') + '</div>';
 
   html += '<div class="card"><div class="section-title" style="margin:0 0 6px"><h3>الأقساط</h3><span class="tiny muted">' + list.length + ' قسط</span></div>' +

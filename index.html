@@ -476,7 +476,15 @@ function eff(inst){
   if (inst.status === "due") return daysAgo(inst.dueDate) > 0 ? "late" : "due";
   return inst.status;
 }
-const STLABEL = { due:"مستحق", claimed:"مستني تأكيد", pending:"معلّقة", disputed:"متنازع عليها", confirmed:"مدفوع", partial:"مدفوع جزئي", late:"متأخر", waived:"معفي" };
+const STLABEL = { due:"مستحق", claimed:"مستني تأكيد", pending:"مستني تأكيد", disputed:"متنازع عليها", confirmed:"مدفوع", partial:"مدفوع جزئي", late:"متأخر", waived:"معفي" };
+/* كل اللي اتسجل ومستني المستلم = نفس الاسم. اللي بيتغير مع الوقت هو المدة، مش الاسم */
+function waitNote(inst){
+  const st = eff(inst);
+  if (st !== "claimed" && st !== "pending") return "";
+  const d = daysAgo(inst.claimedAt);
+  if (d >= 7) return "بقالها " + d + " يوم من غير تأكيد · الأمين بيراجعها";
+  return d > 0 ? "بقالها " + d + " يوم" : "اتسجلت النهاردة";
+}
 const STCLASS = { due:"t-due", claimed:"t-claimed", pending:"t-pending", disputed:"t-disputed", confirmed:"t-confirmed", partial:"t-partial", late:"t-late", waived:"t-due" };
 function stTag(inst){ const s = eff(inst); return '<span class="tag ' + STCLASS[s] + '">' + STLABEL[s] + '</span>'; }
 
@@ -1491,8 +1499,8 @@ function viewPay(instId){
   let html = backHeader("قسط " + MONTHS[new Date(inst.dueDate).getMonth()] + " · " + c.name, "#/circle/" + c.id);
 
   if (st !== "due" && st !== "late") {
-    html += '<div class="card"><div class="row-between"><div><div class="name">' + STLABEL[st] + (p ? " · " + methodLabel(p) : "") + '</div>' +
-      '<div class="sub2">' + (p ? (p.reference ? "رقم العملية <span class='num'>" + esc(p.reference) + "</span> · " : "") + dstr(p.claimedAt) : "") + '</div></div>' + stTag(inst) + '</div>' +
+    html += '<div class="card"><div class="row-between"><div><div class="name">' + (p ? methodLabel(p) : "") + ' · قسط ' + mstr(inst.dueDate) + '</div>' +
+      '<div class="sub2">' + (p ? (p.reference ? "رقم العملية <span class='num'>" + esc(p.reference) + "</span> · " : "") + dstr(p.claimedAt) + (waitNote(inst) ? " · " + waitNote(inst) : "") : "") + '</div></div>' + stTag(inst) + '</div>' +
       (p ? '<div class="row-between" style="margin-top:10px"><div class="big num" style="font-size:24px">' + money(p.confirmedAmount != null ? p.confirmedAmount : p.claimedAmount) + ' <span class="tiny muted">ج.م</span></div>' +
         '<div style="text-align:left"><div class="sub2">' + (p.forWhomId && p.payerId !== p.forWhomId ? "بدل " + esc(adminName(c, p.forWhomId)) : "قسط " + mstr(inst.dueDate)) + '</div>' +
         '<div class="tiny muted">' + (p.reference ? "رقم " + esc(p.reference) : "كاش من غير رقم") + '</div></div></div>' +
@@ -1584,14 +1592,23 @@ function viewConfirm(){
   if (!mine.length && !review.length) {
     return html + '<div class="card empty"><div style="display:flex;justify-content:center;color:var(--green)">' + ic("check",36) + '</div><p>مفيش تحويلات مستنية منك.</p></div>' + nav("");
   }
+  if (mine.length) {
+    const totalDue = mine.reduce((a, x) => a + (x.p.claimedAmount || 0), 0);
+    html += '<div class="card" style="background:var(--gold-soft);border:1px solid #EFD9A0">' +
+      '<div class="row-between"><div class="name" style="color:#6b5206">' + mine.length + ' دفعة مستنية تأكيدك</div>' +
+      '<div class="name num" style="color:#6b5206">' + money(totalDue) + ' ج.م</div></div>' +
+      '<div class="tiny" style="color:#6b5206;margin-top:4px">راجع كل واحدة وأكّد الاستلام — أو قول «مش وصلت» أو «وصل مبلغ مختلف».</div></div>';
+  }
   mine.forEach(({c, p}) => {
     const payer = memberById(c, p.payerId);
-    html += '<div class="card"><div class="row"><div class="av">' + esc(payer.name.trim().charAt(0)) + '</div>' +
+    const inst = c.installments.find(x => x.id === p.installmentId) || {};
+    html += '<div class="card"><div class="row" style="padding-bottom:8px"><div class="av">' + esc(payer.name.trim().charAt(0)) + '</div>' +
       '<div class="grow"><div class="name">' + esc(payer.name) + (p.forWhomId && p.forWhomId !== p.payerId ? ' <span class="tiny muted">· بدل ' + esc(adminName(c, p.forWhomId)) + '</span>' : '') + '</div>' +
-      '<div class="sub2">' + dstr(p.claimedAt) + ' · ' + (isCash(p) ? 'دفع كاش' : 'رقم العملية <span class="num">' + esc(p.reference) + '</span>') + '</div></div>' +
+      '<div class="sub2">قسط ' + mstr(inst.dueDate || p.claimedAt) + ' · ' + methodLabel(p) + '</div></div>' +
       '<div style="text-align:left"><div class="big num" style="font-size:19px">' + money(p.claimedAmount) + '</div><div class="tiny muted">ج.م</div></div></div>' +
       (p.proof ? '<img class="thumb" src="' + p.proof + '" style="width:100%;height:150px;margin:8px 0" alt="صورة التحويل">' : '') +
-      (p.note ? '<div class="sub2" style="display:flex;gap:6px;align-items:center">' + ic("info",14) + ' ' + esc(p.note) + '</div>' : '') +
+      '<div class="tiny muted" style="margin-top:6px">' + dstr(p.claimedAt) + (p.reference ? ' · رقم العملية <span class="num">' + esc(p.reference) + '</span>' : ' · كاش من غير رقم') + (waitNote(inst) ? ' · ' + waitNote(inst) : '') + '</div>' +
+      (p.note ? '<div class="sub2" style="display:flex;gap:6px;align-items:center;margin-top:4px">' + ic("info",14) + ' ' + esc(p.note) + '</div>' : '') +
       '<div style="margin-top:12px"><button class="btn" data-act="confirm" data-id="' + c.id + '" data-pid="' + p.id + '">' + (isCash(p) ? 'استلمت الكاش' : 'استلمت التحويل') + '</button></div>' +
       '<div class="row-btns" style="margin-top:8px"><button class="btn light sm" style="flex:1;padding:11px" data-act="partial" data-id="' + c.id + '" data-pid="' + p.id + '">وصل مبلغ مختلف</button>' +
       '<button class="btn light sm" style="flex:1;padding:11px" data-act="reject" data-id="' + c.id + '" data-pid="' + p.id + '">مش وصلت</button></div></div>';

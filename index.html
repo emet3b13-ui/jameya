@@ -342,6 +342,7 @@ function migrate(){
     });
   });
   if (!S.blocked) { S.blocked = {}; changed = true; }
+    (c.members || []).forEach(m => { if (m.name === "أنت") { m.name = "محمود"; changed = true; } });
   if (S.version !== 3) { S.version = 3; changed = true; }
   if (changed) save();
 }
@@ -400,7 +401,12 @@ function seed(){
   const inst = (r, mid) => circle.installments.find(x => x.roundNo === r && x.memberId === mid);
   let ref = 4471820;
   function paid(r, mid, when, method){
-    const i = inst(r, mid); i.status = "confirmed"; i.confirmedTotal = 2000; i.claimedAt = when;
+    const i = inst(r, mid);
+    if (mid === "mem-" + r) {           // صاحب الدور ما بيدفعش لنفسه: القسط بيتقفل بالمقاصة
+      i.status = "waived"; i.waivedReason = "دوره — مابيدفعش لنفسه"; i.selfSettled = true; i.claimedAt = when;
+      return;
+    }
+    i.status = "confirmed"; i.confirmedTotal = 2000; i.claimedAt = when;
     circle.payments.push({
       id: uid("pay"), installmentId: i.id, payerId: mid, forWhomId: mid, receiverId: "mem-" + r,
       claimedAmount: 2000, confirmedAmount: 2000,
@@ -476,7 +482,7 @@ function eff(inst){
   if (inst.status === "due") return daysAgo(inst.dueDate) > 0 ? "late" : "due";
   return inst.status;
 }
-const STLABEL = { due:"مستحق", claimed:"مستني تأكيد", pending:"مستني تأكيد", disputed:"متنازع عليها", confirmed:"مدفوع", partial:"مدفوع جزئي", late:"متأخر", waived:"معفي" };
+const STLABEL = { due:"مستحق", claimed:"مستني تأكيد", pending:"مستني تأكيد", disputed:"متنازع عليها", confirmed:"مدفوع", partial:"مدفوع جزئي", late:"متأخر", waived:"دوره" };
 /* كل اللي اتسجل ومستني المستلم = نفس الاسم. اللي بيتغير مع الوقت هو المدة، مش الاسم */
 function waitNote(inst){
   const st = eff(inst);
@@ -485,7 +491,7 @@ function waitNote(inst){
   if (d >= 7) return "بقالها " + daysWord(d) + " من غير تأكيد · الأمين بيراجعها";
   return d > 0 ? "بقالها " + daysWord(d) : "اتسجلت النهاردة";
 }
-const STCLASS = { due:"t-due", claimed:"t-claimed", pending:"t-pending", disputed:"t-disputed", confirmed:"t-confirmed", partial:"t-partial", late:"t-late", waived:"t-due" };
+const STCLASS = { due:"t-due", claimed:"t-claimed", pending:"t-pending", disputed:"t-disputed", confirmed:"t-confirmed", partial:"t-partial", late:"t-late", waived:"t-confirmed" };
 function stTag(inst){ const s = eff(inst); return '<span class="tag ' + STCLASS[s] + '">' + STLABEL[s] + '</span>'; }
 
 /* ---------------------------- الظهور والأمناء ---------------------------- */
@@ -627,7 +633,7 @@ function requestExit(c, mid, reason){
 }
 /* اتفاق الجمعية */
 function agreementTerms(c){
-  const total = money(c.installment * c.membersCount);
+  const total = money(payoutOf(c));
   const t = [
     "الجمعية دي اتفاق بين " + membersWord(c.membersCount) + ". القسط " + money(c.installment) + " ج.م كل شهر، ميعاده يوم " + c.dueDay + " من الشهر، ومدة الجمعية " + (c.rounds.length || c.membersCount) + " شهور.",
     "كل عضو بياخد " + total + " ج.م مرة واحدة في دوره. الترتيب اللي في التطبيق هو اللي بيمشي، وأي تغيير فيه بعد أول استلام محتاج موافقة كل الأعضاء.",
@@ -681,13 +687,18 @@ function ensureSnapshots(c){
 function roundCounts(c, roundNo){
   const list = c.installments.filter(i => i.roundNo === roundNo);
   const out = { confirmed:0, claimed:0, late:0, due:0, total:list.length };
-  list.forEach(i => { const s = eff(i); if (s==="confirmed"||s==="partial") out.confirmed++; else if (s==="claimed"||s==="pending"||s==="disputed") out.claimed++; else if (s==="late") out.late++; else out.due++; });
+  list.forEach(i => { const s = eff(i); if (s==="waived") return; if (s==="confirmed"||s==="partial") out.confirmed++; else if (s==="claimed"||s==="pending"||s==="disputed") out.claimed++; else if (s==="late") out.late++; else out.due++; });
   return out;
 }
 function myDueInstallment(c){
   return c.installments.find(i => i.memberId === S.meId && (eff(i)==="due" || eff(i)==="late") && i.roundNo <= (currentRound(c)?currentRound(c).no:99));
 }
-function roundExpected(c){ return c.installment * c.members.filter(m => m.status !== "left").length; }
+/* الدور بيلّم من كل الأعضاء ما عدا اللي بياخده — هو مابيدفعش لنفسه */
+function payoutOf(c){
+  const n = c.members.filter(m => m.status !== "left").length;
+  return c.installment * Math.max(n - 1, 0);
+}
+function roundExpected(c){ return payoutOf(c); }
 function receivedLabel(c, m){
   const t = totalsOf(c, m.id);
   const round = c.rounds.find(r => r.beneficiaryId === m.id);
@@ -695,6 +706,14 @@ function receivedLabel(c, m){
   if (round && (round.status === "collecting" || round.status === "upcoming") && t.received > 0 && t.received < expected)
     return "استلم " + money(t.received) + " من " + money(expected);
   return "استلم " + money(t.received);
+}
+function remainingOf(c, mid){
+  return c.installments.filter(i => i.memberId === mid).reduce((a, i) => {
+    const st = eff(i);
+    if (st === "confirmed" || st === "waived") return a;
+    if (st === "claimed" || st === "pending") return a;          // دفعه ومستني تأكيد — مش فاضل عليه
+    return a + Math.max(i.amount - (i.confirmedTotal || 0), 0);  // due / late / partial
+  }, 0);
 }
 function totalsOf(c, mid){
   const list = installmentsOf(c, mid);
@@ -951,7 +970,7 @@ function heroCard(c, compact){
   return '<div class="hero">' +
     '<div class="row1"><span class="pill">' + (c.status==="active"?"شغّالة":c.status==="draft"?"مسودة":c.status==="completed"?"خلصت":"متوقفة") + '</span>' +
     '<div style="text-align:left"><h2>' + esc(c.name) + '</h2></div></div>' +
-    '<div style="text-align:left"><div class="total num">' + money(c.installment * c.membersCount) + '</div>' +
+    '<div style="text-align:left"><div class="total num">' + money(payoutOf(c)) + '</div>' +
     '<div class="sub">كل واحد بياخدها مرة واحدة في دوره</div></div>' +
     '<div class="stats">' +
       '<div class="stat"><b class="num">' + money(c.installment) + '</b><span>القسط الشهري</span></div>' +
@@ -1023,7 +1042,7 @@ function myTurnCard(c){
     '<div style="display:flex;align-items:center;gap:12px"><div class="av" style="width:46px;height:46px;border-radius:14px">' + ic("calendar",22) + '</div>' +
     '<div><div class="name">' + (done ? "استلمت دورك" : "دورك — " + mstr(round.dueDate)) + '</div>' +
     '<div class="sub2">' + (done ? "القسط اتقفل" : "بعد " + (memberById(c, (c.members.find(m=>m.position===mine.position-1)||{}).id)||{}).name + " · فاضل " + Math.max(left,0) + " يوم") + '</div></div></div>' +
-    '<div style="text-align:left"><div class="big num" style="font-size:20px;color:var(--green)">' + money(c.installment * c.membersCount) + '</div>' +
+    '<div style="text-align:left"><div class="big num" style="font-size:20px;color:var(--green)">' + money(payoutOf(c)) + '</div>' +
     '<div class="tiny muted">هتستلمها</div></div></div></div>';
 }
 
@@ -1036,7 +1055,9 @@ function viewAdmin(id){
   const round = c.rounds.find(r => r.no === sel) || c.rounds[0];
   const list = c.installments.filter(i => i.roundNo === sel);
   let confirmed = 0, claimed = 0, unpaid = 0, got = 0, want = 0;
-  list.forEach(i => { const st = eff(i); want += i.amount;
+  list.forEach(i => { const st = eff(i);
+    if (st === "waived") return;
+    want += i.amount;
     if (st==="confirmed"||st==="partial") { confirmed++; got += (i.confirmedTotal||0); }
     else if (st==="claimed"||st==="pending"||st==="disputed") claimed++; else unpaid++; });
   const pct = want ? Math.round(got/want*100) : 0;
@@ -1112,9 +1133,14 @@ function viewAdmin(id){
   }).join("") + '</div>';
 
   html += '<div class="section-title"><h3>الإجمالي لكل عضو</h3><span class="tiny muted">كل الشهور</span></div>';
-  html += '<div class="card"><table class="tbl"><thead><tr><th>العضو</th><th>دفع</th><th>استلم</th><th>تأخير</th></tr></thead><tbody>' +
-    c.members.slice().sort((a,b)=>a.position-b.position).map(m => { const t = totalsOf(c, m.id);
-      return '<tr><td>' + esc(m.name) + '</td><td class="num">' + money(t.paid) + '</td><td class="num">' + money(t.received) + '</td><td class="num">' + t.late + '</td></tr>'; }).join("") +
+  html += '<div class="card"><div class="tiny muted" style="margin-bottom:8px;line-height:1.6">دفع = إجمالي اللي حوّله · استلم = اللي خده في دوره · فاضل = اللي لسه عليه لحد آخر الجمعية (من غير اللي دفعه ومستني تأكيد)</div>' +
+    '<table class="tbl" style="font-size:11.5px"><thead><tr><th>العضو</th><th>فاضل عليه</th><th>دفع</th><th>استلم</th><th>تأخير</th></tr></thead><tbody>' +
+    c.members.slice().filter(m => m.status !== "left").sort((a,b)=> (a.position||99)-(b.position||99)).map(m => { const t = totalsOf(c, m.id); const rem = remainingOf(c, m.id);
+      return '<tr><td>' + esc(mlabel(c, m)) + '</td>' +
+        '<td class="num" style="font-weight:700;color:' + (rem > 0 ? 'var(--orange)' : 'var(--green)') + '">' + (rem > 0 ? money(rem) : "خلص") + '</td>' +
+        '<td class="num">' + money(t.paid) + '</td>' +
+        '<td class="num">' + receivedLabel(c, m).replace("استلم ", "") + '</td>' +
+        '<td class="num">' + t.late + '</td></tr>'; }).join("") +
     '</tbody></table></div>';
 
   html += '<div class="row-btns no-print" style="flex-wrap:wrap"><button class="btn ghost sm" style="flex:1;padding:11px" data-act="print">طباعة الشهر</button>' +
@@ -1271,7 +1297,7 @@ function timelineCard(c){
 function primaryCard(c){
   const due = myDueInstallment(c);
   if (due) return dueCard(c);
-  const total = c.installment * c.membersCount;
+  const total = payoutOf(c);
   const round = c.rounds.find(r => r.beneficiaryId === S.meId);
   if (round && round.status === "received") {
     const nd = nextDueOf(c, S.meId);
@@ -1528,7 +1554,7 @@ function viewPay(instId){
 
   html += '<div class="card"><div class="sub2">قسط ' + mstr(inst.dueDate) + ' بيروح لـ</div>' +
     '<div class="row" style="border:0;padding-bottom:0"><div class="av">' + esc(rec.name.trim().charAt(0)) + '</div>' +
-    '<div class="grow"><div class="name">' + esc(rec.name) + '</div><div class="sub2">هو اللي بياخد الـ' + money(c.installment * c.membersCount) + ' الشهر ده</div></div>' +
+    '<div class="grow"><div class="name">' + esc(rec.name) + '</div><div class="sub2">هو اللي بياخد الـ' + money(payoutOf(c)) + ' الشهر ده</div></div>' +
     '<div style="text-align:left"><div class="big num" style="font-size:22px">' + money(inst.amount) + '</div><div class="tiny muted">ج.م</div></div></div>' +
     '<div class="hr"></div><div class="row-between"><span class="sub2 num">مستحق ' + dstr(inst.dueDate) + '</span>' +
     '<span class="sub2 num" style="color:' + (daysLeft(inst.dueDate) < 3 ? 'var(--orange)' : 'var(--muted)') + '">' + (daysLeft(inst.dueDate) >= 0 ? "فاضل " + daysLeft(inst.dueDate) + " يوم" : "متأخر " + daysAgo(inst.dueDate) + " يوم") + '</span></div></div>';

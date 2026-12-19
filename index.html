@@ -571,6 +571,7 @@ function replaceMember(c, outMid, data){
   newM.inheritedAt = new Date().toISOString();
   newM.settledBeforeRounds = paidAlready.map(i => i.roundNo).sort((a,b) => a-b);
   out.status = "left"; out.leftAt = new Date().toISOString(); out.replacedBy = newM.id;
+  out.formerPosition = out.position; out.position = null;   // الدور بقى للجديد، واللي خرج مابيمسكش دور
   c.membersCount = c.members.filter(m => m.status === "active").length;
   audit(c, "استبدال عضو", out.name + " ← " + newM.name + " · نفس الدور رقم " + out.position);
   notify(c, c.adminId, "اتسجل عضو جديد مكان " + out.name, newM.name + " بياخد مكانه ودوره من " + dstr(new Date()) + ".");
@@ -1364,7 +1365,9 @@ function viewCircle(id){
 }
 function membersTab(c, iAmAdmin){
   const showList = canSee(c, "showMemberList");
-  const list = c.members.slice().sort((a,b)=>a.position-b.position);
+  const all = c.members.slice();
+  const active = all.filter(m => m.status !== "left").sort((a,b) => (a.position||99) - (b.position||99));
+  const gone = all.filter(m => m.status === "left").sort((a,b) => new Date(b.leftAt||0) - new Date(a.leftAt||0));
   const showMoney = canSee(c, "showAmounts");
   const showLate = canSee(c, "showLate");
   const canMembers = iAmAdmin && canDo(c, "members");
@@ -1372,13 +1375,16 @@ function membersTab(c, iAmAdmin){
   const canClose = iAmAdmin && canDo(c, "close");
   let html = "";
   if (!showList) {
-    const meRow = list.find(m => m.id === S.meId);
+    const meRow = all.find(m => m.id === S.meId);
     return '<div class="card"><div class="note">الأمين قافل قايمة الأعضاء. إنت شايف دورك وحسابك بس.</div>' +
       (meRow ? '<div class="row" style="border:0"><div class="av">' + esc(meRow.name.trim().charAt(0)) + '</div>' +
-        '<div class="grow"><div class="name">' + esc(meRow.name) + ' (أنت)</div><div class="sub2">دور ' + meRow.position + '</div></div></div>' : '') + '</div>';
+        '<div class="grow"><div class="name">' + esc(meRow.name) + ' (أنت)</div><div class="sub2">' + (meRow.status === "left" ? "خرجت" : "دور " + meRow.position) + '</div></div></div>' : '') + '</div>';
   }
   html += '<div class="card">';
-  list.forEach(m => {
+  html += '<div class="row-between" style="padding:0 0 10px;border-bottom:1px solid var(--line);margin-bottom:2px">' +
+    '<div class="sub2">' + membersWord(active.length) + (gone.length ? ' · ' + (gone.length === 1 ? "واحد خرج واستبدل" : gone.length + " خرجوا واستبدلوا") : '') + '</div>' +
+    '<div class="tiny muted">' + (active.length ? "الأدوار 1 – " + active.length : "") + '</div></div>';
+  active.forEach(m => {
     const t = totalsOf(c, m.id);
     html += '<div class="row"><div class="av">' + esc(m.name.trim().charAt(0)) + '</div>' +
       '<div class="grow"><div class="name">' + esc(mlabel(c, m)) + (m.role==="admin"?' <span class="tiny muted">· أمين</span>':'') + (adminEntry(c,m.id)?' <span class="tiny muted">· أمين</span>':'') + '</div>' +
@@ -1386,8 +1392,7 @@ function membersTab(c, iAmAdmin){
       (canSee(c,"showPhones") ? '<div class="sub2 num" dir="ltr">' + esc(m.phone) + '</div>' : '') +
       (m.tookOverFromName ? '<div class="tiny" style="color:var(--green)">خد مكان ' + esc(m.tookOverFromName) + ' · ' + dstr(m.tookOverAt) +
         (m.inheritedRounds && m.inheritedRounds.length ? ' · عليه أقساط ' + m.inheritedRounds.join('، ') : ' · ماعليهوش أقساط موروثة') + '</div>' : '') +
-      (m.settledBeforeRounds && m.settledBeforeRounds.length ? '<div class="tiny muted">شهور مسددة قبل ما يجي: ' + m.settledBeforeRounds.join('، ') + '</div>' : '') +
-      (m.status === "left" ? '<div class="tiny" style="color:var(--orange)">خرج ' + dstr(m.leftAt) + (m.replacedBy ? ' · مكانه عضو جديد' : '') + '</div>' : '') + '</div>' +
+      (m.settledBeforeRounds && m.settledBeforeRounds.length ? '<div class="tiny muted">شهور مسددة قبل ما يجي: ' + m.settledBeforeRounds.join('، ') + '</div>' : '') + '</div>' +
       '<div style="text-align:left"><div class="tiny muted">دور ' + m.position + '</div>' +
       (showLate ? (t.late ? '<span class="tag t-late num">' + t.late + ' تأخير</span>' : '<span class="tag t-confirmed">منتظم</span>') : '') +
       (showMoney ? '<div class="tiny muted num" style="margin-top:2px">دفع ' + money(t.paid) + '</div>' : '') + '</div></div>';
@@ -1399,6 +1404,19 @@ function membersTab(c, iAmAdmin){
     }
   });
   html += '</div>';
+  if (gone.length) {
+    html += '<div class="card" style="background:#F3EDE1;border-color:#E3D8C4">' +
+      '<div class="sub2" style="margin-bottom:4px">خرجوا — الأرقام محفوظة، والدور بقى مع اللي جاي مكانهم</div>';
+    gone.forEach(m => {
+      const t = totalsOf(c, m.id);
+      html += '<div class="row" style="border-bottom:0;padding-bottom:4px"><div class="av" style="background:#E3D8C4;color:#6b6250">' + esc(m.name.trim().charAt(0)) + '</div>' +
+        '<div class="grow"><div class="name" style="color:#6b6250">' + esc(m.name) + '</div>' +
+        '<div class="sub2">خرج ' + dstr(m.leftAt) + ' · كان دور ' + (m.formerPosition || "—") + '</div>' +
+        '<div class="tiny muted num">دفع ' + money(t.paid) + ' · استلم ' + money(t.received) + ' · الصافي ' + money(t.paid - t.received) + '</div></div>' +
+        '<a class="btn sm light" href="#/statement/' + c.id + '/' + m.id + '">كشفه</a></div>';
+    });
+    html += '</div>';
+  }
   if (iAmAdmin) {
     html += '<div class="card"><div class="section-title" style="margin:0 0 8px"><h3>إدارة</h3></div>' +
       '<div class="row-btns" style="flex-wrap:wrap">' +

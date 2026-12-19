@@ -482,8 +482,8 @@ function waitNote(inst){
   const st = eff(inst);
   if (st !== "claimed" && st !== "pending") return "";
   const d = daysAgo(inst.claimedAt);
-  if (d >= 7) return "بقالها " + d + " يوم من غير تأكيد · الأمين بيراجعها";
-  return d > 0 ? "بقالها " + d + " يوم" : "اتسجلت النهاردة";
+  if (d >= 7) return "بقالها " + daysWord(d) + " من غير تأكيد · الأمين بيراجعها";
+  return d > 0 ? "بقالها " + daysWord(d) : "اتسجلت النهاردة";
 }
 const STCLASS = { due:"t-due", claimed:"t-claimed", pending:"t-pending", disputed:"t-disputed", confirmed:"t-confirmed", partial:"t-partial", late:"t-late", waived:"t-due" };
 function stTag(inst){ const s = eff(inst); return '<span class="tag ' + STCLASS[s] + '">' + STLABEL[s] + '</span>'; }
@@ -509,6 +509,8 @@ const PERM_ROWS = [
 const PERM_DEFAULT = { confirm:true, members:true, order:false, visibility:false, close:false, appoint:false };
 function visOf(c){ if (!c.visibility) c.visibility = Object.assign({}, VIS_DEFAULT); return c.visibility; }
 function canSee(c, k){ if (!c) return true; if (isAdmin(c)) return true; return visOf(c)[k] !== false; }
+function paymentsWord(n){ n = Number(n)||0; return n === 1 ? "دفعة واحدة" : n === 2 ? "دفعتين" : n + " دفعات"; }
+function daysWord(n){ n = Math.abs(Number(n)||0); return n === 1 ? "يوم" : n === 2 ? "يومين" : n <= 10 ? n + " أيام" : n + " يوم"; }
 function membersWord(n){ n = Number(n)||0; return n === 1 ? "عضو واحد" : n === 2 ? "عضوين" : n + " أعضاء"; }
 function mlabel(c, m){ if (!m) return "—"; if (m.id === S.meId) return m.name + " (أنت)"; return canSee(c,"showNames") ? m.name : "عضو " + m.position; }
 function adminEntry(c, mid){ return ((c && c.admins) || []).find(a => a.mid === mid); }
@@ -631,7 +633,7 @@ function agreementTerms(c){
     "كل عضو بياخد " + total + " ج.م مرة واحدة في دوره. الترتيب اللي في التطبيق هو اللي بيمشي، وأي تغيير فيه بعد أول استلام محتاج موافقة كل الأعضاء.",
     "الفلوس بتتحول من عضو لعضو على انستاباي على طول. التطبيق ده دفتر بس: مابيمسكش فلوس، مابيدفعش حد، ومابياخدش رسوم ولا غرامات.",
     "القسط بيتحسب مدفوع لما اللي بياخد الدور يقول «استلمت» — تحويل أو كاش. محدش يقدر لوحده يقول إنه دفع ويقفل القسط على نفسه.",
-    "التأخير بيتسجل ومش بيتمسح. لو سجلت دفعة ومحدش أكدها: 7 أيام تبقى معلّقة، و14 يوم تبقى متنازع عليها والأمين بيراجعها.",
+    "التأخير بيتسجل ومش بيتمسح. لو سجلت دفعة ومحدش أكدها بتفضل «مستنية تأكيد»، وبعد 7 أيام الأمين بيراجعها، وبعد 14 يوم تبقى «متنازع عليها».",
     "اللي استلم دوره وعليه أقساط لسه: بيتعهد إنه يسدد الباقي كله أو يتفق على تسوية مكتوبة، والاتفاق ده لازم يحصل قبل أي خروج من الجمعية، وبيتكتب في المحضر.",
     "ولحد ما يحصل السداد أو التسوية، استلامه بيتعلّق في أي جمعية تانية في التطبيق، والتعليق بيتشال أول ما يسدد أو يتفق على التسوية.",
     "لو عضو عايز يخرج نص الطريق: بييجي عضو جديد ياخد مكانه ودوره، والأرقام بتاعة اللي خرج (دفع واستلم والصافي) بتفضل مسجلة زي ما هي. مفيش رقم بيتمسح ومفيش حساب بيتبني من الأول.",
@@ -1595,7 +1597,7 @@ function viewConfirm(){
   if (mine.length) {
     const totalDue = mine.reduce((a, x) => a + (x.p.claimedAmount || 0), 0);
     html += '<div class="card" style="background:var(--gold-soft);border:1px solid #EFD9A0">' +
-      '<div class="row-between"><div class="name" style="color:#6b5206">' + mine.length + ' دفعة مستنية تأكيدك</div>' +
+      '<div class="row-between"><div class="name" style="color:#6b5206">' + paymentsWord(mine.length) + ' مستنية تأكيدك</div>' +
       '<div class="name num" style="color:#6b5206">' + money(totalDue) + ' ج.م</div></div>' +
       '<div class="tiny" style="color:#6b5206;margin-top:4px">راجع كل واحدة وأكّد الاستلام — أو قول «مش وصلت» أو «وصل مبلغ مختلف».</div></div>';
   }
@@ -1819,7 +1821,7 @@ function viewClose(id){
   });
   html += '</tbody></table></div>';
   const open = c.payments.filter(p => p.status === "claimed");
-  html += '<div class="card"><div class="name">' + (open.length ? open.length + " تحويل لسه معلّق" : "مفيش معلّقات") + '</div>' +
+  html += '<div class="card"><div class="name">' + (open.length ? open.length + " دفعة لسه مستنية تأكيد" : "مفيش دفعات مستنية تأكيد") + '</div>' +
     '<div class="sub2">' + (open.length ? "أي تحويل مااتأكدش بيتكتب في المحضر بالنص: حد قال حوّل، ومحدش أكد. مفيش حاجة بتتمسح." : "كل التحويلات اتأكدت أو اتسجلت.") + '</div></div>';
   const risky = riskMembers(c);
   html += '<div class="card"><div class="name">الاتفاق</div><div class="sub2">نسخة ' + (c.agreement.version||1) + ' · وافق عليها ' +

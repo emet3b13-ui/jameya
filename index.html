@@ -337,7 +337,8 @@ function migrate(){
       if (!p.claimedBy) { p.claimedBy = p.payerId; changed = true; }
     });
   });
-  if (S.version !== 2) { S.version = 2; changed = true; }
+  if (!S.blocked) { S.blocked = {}; changed = true; }
+  if (S.version !== 3) { S.version = 3; changed = true; }
   if (changed) save();
 }
 
@@ -442,7 +443,7 @@ function seed(){
   circle.audit.push({ id: uid("aud"), at: addDays(new Date(), -20).toISOString(), actorId: "mem-1", action: "تعيين أمين", detail: "منى عبد الله · تأكيد الدفعات والأعضاء", ref: null });
   circle.agreement.acceptedBy = members.slice(0,6).map((m,i) => ({ mid: m.id, at: addDays(new Date(), -19+i).toISOString(), version: 1 }));
 
-  return { version: 2, meId: "mem-4", view: {}, circles: [circle] };
+  return { version: 3, meId: "mem-4", view: {}, circles: [circle], blocked: {} };
 }
 
 /* ============================ استعلامات ============================ */
@@ -518,6 +519,48 @@ function proofLine(c, p){
   const by = memberById(c, p.confirmedBy || "");
   return "أكّده " + (by ? mlabel(c, by) : "—") + " · " + dstr(p.confirmedAt) + " " + new Date(p.confirmedAt).toTimeString().slice(0,5);
 }
+/* التعليق بيمشي مع الشخص في كل الجمعيات: المفتاح رقم الموبايل */
+function personKey(m){ return String((m && m.phone) || "").replace(/[^\d+]/g, "") || ((m && m.name) || ""); }
+function blockedInfo(m){ return (S.blocked || {})[personKey(m)] || null; }
+function blockPerson(m, reason, circleId){
+  S.blocked = S.blocked || {};
+  S.blocked[personKey(m)] = { name: m.name, reason: reason || "", at: new Date().toISOString(), circleId: circleId || null };
+}
+function unblockPerson(m){ if (S.blocked) delete S.blocked[personKey(m)]; }
+/* عضو جديد ياخد مكان عضو خارج: نفس الترتيب ونفس الدور، وأرقام اللي خرج بتفضل زي ما هي */
+function replaceMember(c, outMid, data){
+  const out = memberById(c, outMid); if (!out) return null;
+  const instapay = String(data.instapay || "").trim();
+  const newM = {
+    id: uid("mem"), name: String(data.name || "").trim(), phone: String(data.phone || "").trim(), instapay,
+    kind: instapay.indexOf("@") > 0 ? "ipa" : "phone", role: "member", position: out.position,
+    status: "active", lateness: 0, credit: 0, joinedAt: iso(new Date()),
+    tookOverFrom: out.id, tookOverFromName: out.name, tookOverAt: new Date().toISOString()
+  };
+  c.members.push(newM);
+  const round = c.rounds.find(r => r.beneficiaryId === out.id);
+  if (round) {
+    round.originalBeneficiaryId = out.id;
+    round.substitutedAt = new Date().toISOString();
+    round.beneficiaryId = newM.id;
+    round.payTo = snapPayTo(newM, round.dueDate);
+  }
+  const cur = currentRound(c) || c.rounds[0];
+  const fromNo = cur ? cur.no : 1;
+  c.rounds.filter(r => r.no >= fromNo).forEach(r => {
+    if (c.installments.some(i => i.roundNo === r.no && i.memberId === newM.id)) return;
+    c.installments.push({ id: uid("ins"), roundNo: r.no, memberId: newM.id, amount: c.installment,
+      dueDate: r.dueDate, status: "due", confirmedTotal: 0, claimedAt: null, receiverId: r.beneficiaryId });
+  });
+  c.installments.filter(i => i.memberId === out.id && i.roundNo >= fromNo && (i.status === "due" || i.status === "late"))
+    .forEach(i => { i.status = "waived"; i.waivedReason = "اتحول مكانه لعضو جديد"; i.replacedByMemberId = newM.id; });
+  out.status = "left"; out.leftAt = new Date().toISOString(); out.replacedBy = newM.id;
+  c.membersCount = c.members.filter(m => m.status === "active").length;
+  audit(c, "استبدال عضو", out.name + " ← " + newM.name + " · نفس الدور رقم " + out.position);
+  notify(c, c.adminId, "اتسجل عضو جديد مكان " + out.name, newM.name + " بياخد مكانه ودوره من " + dstr(new Date()) + ".");
+  const blk = blockedInfo(newM); if (blk) { newM.suspended = true; newM.suspendReason = blk.reason || "عليه تعليق من جمعية تانية"; }
+  save(); return newM;
+}
 function snapPayTo(m, at){ return { memberId: m.id, name: m.name, instapay: m.instapay, phone: m.phone, at: at || iso(new Date()) }; }
 /* خطر: استلم دوره وبعدها وقف الدفع */
 function riskMembers(c){
@@ -557,15 +600,17 @@ function requestExit(c, mid, reason){
 }
 /* اتفاق الجمعية */
 function agreementTerms(c){
+  const total = money(c.installment * c.membersCount);
   const t = [
-    "القسط " + money(c.installment) + " ج.م كل شهر، وميعاده يوم " + c.dueDay + " من الشهر. عدد الأعضاء " + c.membersCount + " والمدة " + (c.rounds.length || c.membersCount) + " شهور.",
-    "كل عضو بياخد " + money(c.installment * c.membersCount) + " ج.م مرة واحدة في دوره، والترتيب " + (c.orderMode==="manual"?"حدده أمين الجمعية":c.orderMode==="draw"?"بالقرعة":"بالاتفاق") + ".",
-    "التحويل بين الأعضاء على انستاباي على طول. التطبيق مابيمسكش فلوس، مابيدفعش حد، ومابياخدش رسوم أو غرامات.",
-    "الدفعة بتتحسب مدفوعة لما المستلم نفسه يأكد الاستلام — تحويل أو كاش. مفيش حد يقدر يعلّم دفعة مدفوعة لوحده.",
-    "التأخير بيتسجل ومش بيتمسح. 7 أيام بعد التسجيل من غير تأكيد = معلّقة، و14 يوم = متنازع عليها والأمين بيراجعها.",
-    "أي تغيير في ترتيب الاستلام بعد أول استلام محتاج موافقة كل الأعضاء.",
-    "الخروج من الجمعية بيتفق عليه مكتوب. اللي استلم دوره ولسه عليه أقساط مايخرجش غير بتسوية مكتوبة.",
-    "مفيش حذف لأي حركة: كل حاجة بتتسجل باسم صاحبها وبتاريخها."
+    "الجمعية دي اتفاق بين " + c.membersCount + " أعضاء. القسط " + money(c.installment) + " ج.م كل شهر، ميعاده يوم " + c.dueDay + " من الشهر، ومدة الجمعية " + (c.rounds.length || c.membersCount) + " شهور.",
+    "كل عضو بياخد " + total + " ج.م مرة واحدة في دوره. الترتيب اللي في التطبيق هو اللي بيمشي، وأي تغيير فيه بعد أول استلام محتاج موافقة كل الأعضاء.",
+    "الفلوس بتتحول من عضو لعضو على انستاباي على طول. التطبيق ده دفتر بس: مابيمسكش فلوس، مابيدفعش حد، ومابياخدش رسوم ولا غرامات.",
+    "القسط بيتحسب مدفوع لما اللي بياخد الدور يقول «استلمت» — تحويل أو كاش. محدش يقدر لوحده يقول إنه دفع ويقفل القسط على نفسه.",
+    "التأخير بيتسجل ومش بيتمسح. لو سجلت دفعة ومحدش أكدها: 7 أيام تبقى معلّقة، و14 يوم تبقى متنازع عليها والأمين بيراجعها.",
+    "اللي استلم دوره وعليه أقساط لسه: بيتعهد إنه يسدد الباقي كله أو يتفق على تسوية مكتوبة، والاتفاق ده لازم يحصل قبل أي خروج من الجمعية، وبيتكتب في المحضر.",
+    "ولحد ما يحصل السداد أو التسوية، استلامه بيتعلّق: ماياخدش دور تاني في الجمعية دي، والتعليق ده بيمشي معاه في أي جمعية تانية في التطبيق.",
+    "لو عضو عايز يخرج نص الطريق: بييجي عضو جديد ياخد مكانه ودوره، والأرقام بتاعة اللي خرج (دفع واستلم والصافي) بتفضل مسجلة زي ما هي. مفيش رقم بيتمسح ومفيش حساب بيتبني من الأول.",
+    "مفيش حذف لأي حركة: كل حاجة بتتسجل باسم صاحبها وبتاريخها، والسجل هو اللي بيتكلم لو حصل خلاف."
   ];
   if (c.agreement && c.agreement.clause) t.push("شرط إضافي من أمين الجمعية: " + c.agreement.clause);
   return t;
@@ -734,8 +779,9 @@ function rejectPayment(c, pay, reason){
 function suspendTurn(c, mid, reason){
   const m = memberById(c, mid);
   m.suspended = true; m.suspendReason = reason || "متأخر";
+  blockPerson(m, m.suspendReason, c.id);
   notify(c, mid, "استلامك اتعلّق", "الأمين علّق استلام دورك بسبب: " + (reason||"متأخر") + ". بيتقفل بسداد أو تسوية.");
-  audit(c, "تعليق الدور", m.name + " · " + (reason||""), { type:"suspend", mid: mid });
+  audit(c, "تعليق الدور", m.name + " · " + (reason||"") + " · بيتبعه في كل الجمعيات", { type:"suspend", mid: mid });
   save();
 }
 function remindMember(c, mid, kind){
@@ -1676,6 +1722,9 @@ function viewClose(id){
     ((c.agreement.acceptedBy||[]).filter(x => x.version === (c.agreement.version||1)).length) + ' من ' + c.members.length + ' عضو' +
     ((c.agreement||{}).clause ? ' · شرط إضافي: ' + esc(c.agreement.clause) : '') + '</div>' +
     (risky.length ? '<div class="hr"></div><div class="sub2" style="color:var(--orange)">استلموا ولسه عليهم: ' + risky.map(r => esc(r.m.name) + ' (متأخر ' + money(r.overdue) + ')').join('، ') + '</div>' : '') +
+    (c.members.filter(m => m.tookOverFromName).length ? '<div class="hr"></div><div class="sub2">استبدال أعضاء: ' + c.members.filter(m => m.tookOverFromName).map(m => esc(m.name) + ' خد مكان ' + esc(m.tookOverFromName) + ' · ' + dstr(m.tookOverAt)).join('، ') + '</div>' : '') +
+    (c.members.filter(m => m.status === "left").length ? '<div class="sub2">خرجوا: ' + c.members.filter(m => m.status === "left").map(m => esc(m.name) + ' (' + dstr(m.leftAt) + ')').join('، ') + '</div>' : '') +
+    (c.members.filter(m => m.suspended).length ? '<div class="sub2" style="color:var(--orange)">موقوف استلامهم: ' + c.members.filter(m => m.suspended).map(m => esc(m.name)).join('، ') + '</div>' : '') +
     ((c.exitRequests||[]).filter(x=>x.status==="resolved").length ? '<div class="hr"></div><div class="sub2">تسويات خروج: ' + (c.exitRequests||[]).filter(x=>x.status==="resolved").map(x => esc(adminName(c,x.mid)) + ' · ' + esc((EXIT_OPTIONS.find(o=>o[0]===x.resolution)||["",""])[1])).join('، ') + '</div>' : '') +
     '</div>';
   html += '<div class="note warn" style="margin-bottom:14px">الإغلاق بموافقة كل الأعضاء. الجمعية المقفولة بتفتح تاني في 30 يوم لو اتقفلت بالغلط.</div>';
@@ -1808,16 +1857,46 @@ document.addEventListener("click", function(ev){
     case "resolve-exit": {
       const x = (c.exitRequests || []).find(y => y.id === d.xid); if (!x) break;
       const m = memberById(c, x.mid); const e = exitInfo(c, m);
-      openSheet('<h3>تسوية خروج ' + esc(m.name) + '</h3>' +
+      openSheet('<h3>خروج ' + esc(m.name) + ' — التسوية</h3>' +
         '<div class="kpi" style="margin-bottom:12px"><div><b class="num">' + money(e.paid) + '</b><span>دفع</span></div>' +
         '<div><b class="num">' + money(e.received) + '</b><span>استلم</span></div>' +
         '<div><b class="num">' + money(e.net) + '</b><span>الصافي ليه</span></div></div>' +
-        '<p class="sub2">اختار القاعدة اللي هتتكتب في المحضر. التطبيق بيسجل القرار ومابيتحكمش في فلوس — التحويل بين الأعضاء بره التطبيق.</p>' +
-        EXIT_OPTIONS.map(o => '<div class="opt" data-act="resolve-exit-yes" data-id="' + c.id + '" data-xid="' + x.id + '" data-opt="' + o[0] + '" style="cursor:pointer">' +
-          '<div class="ico">' + (o[0]==="refund"?"↩":o[0]==="stay"?"⏳":o[0]==="replace"?"👤":"🎯") + '</div>' +
+        '<div class="note info">القاعدة في الجمعية دي: عضو جديد ياخد مكانه ودوره. أرقام اللي خرج بتفضل زي ما هي، والعضو الجديد بياخد نفس الترتيب ونفس الدور.</div>' +
+        '<button class="btn" style="margin-top:12px" data-act="replace-form" data-id="' + c.id + '" data-xid="' + x.id + '">سجّل العضو الجديد</button>' +
+        '<div class="tiny muted" style="margin:16px 0 8px">أو استثناء للحالة دي بالذات:</div>' +
+        EXIT_OPTIONS.filter(o => o[0] !== "replace").map(o => '<div class="opt" data-act="resolve-exit-yes" data-id="' + c.id + '" data-xid="' + x.id + '" data-opt="' + o[0] + '" style="cursor:pointer">' +
+          '<div class="ico">' + (o[0]==="refund"?"↩":o[0]==="stay"?"⏳":"🎯") + '</div>' +
           '<div class="grow"><div class="name" style="font-size:13.5px">' + o[1] + '</div><div class="sub2">' + o[2] + '</div></div><div class="radio"></div></div>').join("") +
         '<button class="btn light" style="margin-top:8px" data-act="close-sheet">إلغاء</button>');
       break;
+    }
+    case "replace-form": {
+      const x = (c.exitRequests || []).find(y => y.id === d.xid); if (!x) break;
+      const out = memberById(c, x.mid);
+      openSheet('<h3>العضو الجديد مكان ' + esc(out.name) + '</h3>' +
+        '<p class="sub2">بياخد نفس الترتيب (دور ' + out.position + ') ونفس الدور. بياناته زي أي عضو: الاسم والرقم وعنوان انستاباي.</p>' +
+        '<div class="field"><label>الاسم</label><input class="input" id="rpName" placeholder="اسم العضو الجديد"></div>' +
+        '<div class="field"><label>الموبايل</label><input class="input ltr" id="rpPhone" inputmode="numeric" placeholder="01x xxx xxxx"></div>' +
+        '<div class="field"><label>عنوان انستاباي</label><input class="input ltr" id="rpIpa" placeholder="name@instapay.invalid"></div>' +
+        '<div class="row-btns"><button class="btn light" data-act="close-sheet">إلغاء</button>' +
+        '<button class="btn" data-act="replace-do" data-id="' + c.id + '" data-xid="' + x.id + '" data-mid="' + x.mid + '">سجّل الاستبدال</button></div>');
+      break;
+    }
+    case "replace-do": {
+      const x = (c.exitRequests || []).find(y => y.id === d.xid); if (!x) break;
+      const nm = ((document.getElementById("rpName")||{}).value || "").trim();
+      const ph = ((document.getElementById("rpPhone")||{}).value || "").trim();
+      const ip = ((document.getElementById("rpIpa")||{}).value || "").trim();
+      if (!nm || !ph || !ip) { toast("لازم الاسم والرقم وعنوان انستاباي"); break; }
+      const created = replaceMember(c, d.mid, { name: nm, phone: ph, instapay: ip });
+      if (!created) { toast("مش لاقي العضو"); break; }
+      x.status = "resolved"; x.resolution = "replace"; x.resolvedAt = new Date().toISOString(); x.resolvedBy = S.meId;
+      x.replacementMemberId = created.id;
+      x.paidToDate = exitInfo(c, memberById(c, d.mid)).paid;
+      x.receivedToDate = exitInfo(c, memberById(c, d.mid)).received;
+      audit(c, "تسوية خروج بالاستبدال", adminName(c, d.mid) + " ← " + created.name);
+      notify(c, d.mid, "اتسجل خروجك", created.name + " خد مكانك ودورك. أرقامك محفوظة في السجل.");
+      closeSheet(); save(); location.hash = "#/admin/" + c.id; route(); toast("اتسجل " + created.name + " مكانه بنفس الدور"); break;
     }
     case "resolve-exit-yes": {
       const x = (c.exitRequests || []).find(y => y.id === d.xid); if (!x) break;
@@ -1872,7 +1951,7 @@ document.addEventListener("click", function(ev){
     case "remind": remindMember(c, d.mid); route(); break;
     case "suspend": {
       const m = memberById(c, d.mid);
-      if (m.suspended) { m.suspended = false; m.suspendReason = ""; audit(c, "إلغاء تعليق الدور", m.name); save(); route(); toast("اتلغى تعليق الدور"); break; }
+      if (m.suspended) { m.suspended = false; m.suspendReason = ""; unblockPerson(m); audit(c, "إلغاء تعليق الدور", m.name + " · اتشال من كل الجمعيات"); save(); route(); toast("اتلغى تعليق الدور"); break; }
       openSheet('<h3>تعليق استلام ' + esc(m.name) + '</h3><p class="sub2">ده العقاب الحقيقي في الجمعيات: ماياخدش دوره لحد ما يسدد. القرار بيتسجل بسبب مكتوب وصاحبه بيتنبّه.</p>' +
         '<div class="field" style="margin-top:12px"><label>السبب</label><input class="input" id="susReason" placeholder="متأخر من نوفمبر"></div>' +
         '<div class="row-btns"><button class="btn light" data-act="close-sheet">إلغاء</button>' +
@@ -1892,7 +1971,10 @@ document.addEventListener("click", function(ev){
     case "add-member-yes": {
       const nm = (document.getElementById("amName")||{}).value, ph = (document.getElementById("amPhone")||{}).value, ip = (document.getElementById("amIpa")||{}).value;
       if (!nm || !ph || !ip) { toast("لازم الاسم والرقم وعنوان انستاباي"); break; }
-      c.members.push({ id: uid("mem"), name: nm, phone: ph, instapay: ip, kind: ip.indexOf("@")>0?"ipa":"phone", role:"member", position: c.members.length+1, status:"active", lateness:0, credit:0, joinedAt: iso(new Date()) });
+      const nmem = { id: uid("mem"), name: nm, phone: ph, instapay: ip, kind: ip.indexOf("@")>0?"ipa":"phone", role:"member", position: c.members.length+1, status:"active", lateness:0, credit:0, joinedAt: iso(new Date()) };
+      const blk = blockedInfo(nmem);
+      if (blk) { nmem.suspended = true; nmem.suspendReason = blk.reason || "عليه تعليق من جمعية تانية"; }
+      c.members.push(nmem);
       c.membersCount = c.members.length;
       audit(c, "إضافة عضو", nm); save(); closeSheet(); route(); toast("اتضاف " + nm); break;
     }
@@ -1916,7 +1998,10 @@ document.addEventListener("click", function(ev){
     }
     case "approve-join": {
       const j = c.joinRequests.find(x => x.id === d.jid);
-      c.members.push({ id: uid("mem"), name: j.name, phone: j.phone, instapay: j.instapay, kind: j.instapay.indexOf("@")>0?"ipa":"phone", role:"member", position: c.members.length+1, status:"active", lateness:0, credit:0, joinedAt: iso(new Date()) });
+      const jmem = { id: uid("mem"), name: j.name, phone: j.phone, instapay: j.instapay, kind: j.instapay.indexOf("@")>0?"ipa":"phone", role:"member", position: c.members.length+1, status:"active", lateness:0, credit:0, joinedAt: iso(new Date()) };
+      const jblk = blockedInfo(jmem);
+      if (jblk) { jmem.suspended = true; jmem.suspendReason = jblk.reason || "عليه تعليق من جمعية تانية"; }
+      c.members.push(jmem);
       c.joinRequests = c.joinRequests.filter(x => x.id !== d.jid);
       c.membersCount = c.members.length;
       audit(c, "موافقة على عضو", j.name); save(); route(); toast("اتقبل " + j.name + " في آخر الترتيب"); break;

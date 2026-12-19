@@ -677,6 +677,15 @@ function roundCounts(c, roundNo){
 function myDueInstallment(c){
   return c.installments.find(i => i.memberId === S.meId && (eff(i)==="due" || eff(i)==="late") && i.roundNo <= (currentRound(c)?currentRound(c).no:99));
 }
+function roundExpected(c){ return c.installment * c.members.filter(m => m.status !== "left").length; }
+function receivedLabel(c, m){
+  const t = totalsOf(c, m.id);
+  const round = c.rounds.find(r => r.beneficiaryId === m.id);
+  const expected = roundExpected(c);
+  if (round && (round.status === "collecting" || round.status === "upcoming") && t.received > 0 && t.received < expected)
+    return "استلم " + money(t.received) + " من " + money(expected);
+  return "استلم " + money(t.received);
+}
 function totalsOf(c, mid){
   const list = installmentsOf(c, mid);
   let paid = 0, received = 0;
@@ -1412,7 +1421,8 @@ function membersTab(c, iAmAdmin){
       html += '<div class="row" style="border-bottom:0;padding-bottom:4px"><div class="av" style="background:#E3D8C4;color:#6b6250">' + esc(m.name.trim().charAt(0)) + '</div>' +
         '<div class="grow"><div class="name" style="color:#6b6250">' + esc(m.name) + '</div>' +
         '<div class="sub2">خرج ' + dstr(m.leftAt) + ' · كان دور ' + (m.formerPosition || "—") + '</div>' +
-        '<div class="tiny muted num">دفع ' + money(t.paid) + ' · استلم ' + money(t.received) + ' · الصافي ' + money(t.paid - t.received) + '</div></div>' +
+        '<div class="tiny muted num">دفع ' + money(t.paid) + ' · ' + receivedLabel(c, m) + ' · الصافي ' + money(t.paid - t.received) + '</div>' +
+        (m.receivedNote ? '<div class="tiny muted">' + esc(m.receivedNote) + '</div>' : '') + '</div>' +
         '<a class="btn sm light" href="#/statement/' + c.id + '/' + m.id + '">كشفه</a></div>';
     });
     html += '</div>';
@@ -1605,9 +1615,16 @@ function viewStatement(circleId, mid){
     '<div class="sub2" dir="ltr">' + addrHTML(m.instapay) + '</div></div><div class="badge" style="background:var(--green-soft);color:var(--green)">دور ' + m.position + '</div></div>' +
     '<div class="stats" style="background:#F6F1E7;margin-top:14px">' +
       '<div class="stat" style="border-color:var(--line)"><b class="num" style="color:var(--green)">' + money(t.paid) + '</b><span>إجمالي دفع</span></div>' +
-      '<div class="stat" style="border-color:var(--line)"><b class="num" style="color:var(--green)">' + money(t.received) + '</b><span>إجمالي استلم</span></div>' +
+      '<div class="stat" style="border-color:var(--line)"><b class="num" style="color:var(--green)">' + money(t.received) + '</b><span>' +
+        (() => { const rr = c.rounds.find(r => r.beneficiaryId === mid);
+          return (rr && (rr.status === "collecting" || rr.status === "upcoming") && t.received < roundExpected(c))
+            ? "استلم من " + money(roundExpected(c)) : "إجمالي استلم"; })() + '</span></div>' +
       '<div class="stat" style="border-color:var(--line)"><b class="num" style="color:' + (t.late?'var(--orange)':'var(--green)') + '">' + t.late + '</b><span>مرات تأخير</span></div>' +
-    '</div>' + (t.credit ? '<div class="note info" style="margin-top:12px">عندك رصيد ' + money(t.credit) + ' ج.م من زيادة تحويل — بيتحوّل للقسط اللي بعده بموافقتك.</div>' : '') + '</div>';
+    '</div>' +
+    (() => { const rr = c.rounds.find(r => r.beneficiaryId === mid);
+      return (rr && (rr.status === "collecting" || rr.status === "upcoming") && t.received > 0 && t.received < roundExpected(c))
+        ? '<div class="note info" style="margin-top:12px">دور ' + esc(m.name.split(" ")[0]) + ' لسه بيتحصّل: وصل ' + money(t.received) + ' ج.م من ' + money(roundExpected(c)) + ' ج.م. الباقي عند الأعضاء اللي لسه ما دفعوش الشهر ده — مش مبلغ ناقص من حقه.</div>' : ''; })() +
+    (t.credit ? '<div class="note info" style="margin-top:12px">عندك رصيد ' + money(t.credit) + ' ج.م من زيادة تحويل — بيتحوّل للقسط اللي بعده بموافقتك.</div>' : '') + '</div>';
 
   html += '<div class="card"><div class="section-title" style="margin:0 0 6px"><h3>الأقساط</h3><span class="tiny muted">' + list.length + ' قسط</span></div>' +
     '<table class="tbl"><thead><tr><th>الشهر</th><th>المبلغ</th><th>الحالة</th><th>الطريقة</th></tr></thead><tbody>';

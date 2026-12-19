@@ -1,6 +1,6 @@
 /* جمعية تك — service worker
    بيخلي التطبيق يفتح من غير إنترنت، وأي نشر جديد بيمسح الكاش القديم. */
-const CACHE = "jameya-v12";
+const CACHE = "jameya-v13";
 const ASSETS = [
   "./",
   "./index.html",

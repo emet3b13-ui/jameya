@@ -340,9 +340,24 @@ function migrate(){
       if (!p.method) { p.method = p.reference ? "transfer" : "cash"; changed = true; }
       if (!p.claimedBy) { p.claimedBy = p.payerId; changed = true; }
     });
+    (c.members || []).forEach(m => {
+      if (m.name !== "أنت") return;
+      const taken = (c.members || []).some(x => x.id !== m.id && x.name === "محمود");
+      m.name = taken ? "محمود الألفي" : "محمود";
+      changed = true;
+    });
+    // بيانات قديمة: عضو بيدفع لنفسه مستحيل — بنقفل القسط كـ"دوره" ونشيل الدفعة الوهمية
+    const selfPays = (c.payments || []).filter(p => p.payerId && p.payerId === p.receiverId);
+    if (selfPays.length) {
+      selfPays.forEach(p => {
+        const ins = (c.installments || []).find(i => i.id === p.installmentId);
+        if (ins) { ins.status = "waived"; ins.waivedReason = "دوره — مابيدفعش لنفسه"; ins.selfSettled = true; }
+      });
+      c.payments = c.payments.filter(p => !(p.payerId && p.payerId === p.receiverId));
+      changed = true;
+    }
   });
   if (!S.blocked) { S.blocked = {}; changed = true; }
-    (c.members || []).forEach(m => { if (m.name === "أنت") { m.name = "محمود"; changed = true; } });
   if (S.version !== 3) { S.version = 3; changed = true; }
   if (changed) save();
 }

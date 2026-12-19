@@ -247,7 +247,8 @@ const ICONS = {
   check:'<path d="m4 12.5 5.5 5.5L20 6.5"/>',
   upload:'<path d="M12 16V4"/><path d="m7 9 5-5 5 5"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/>',
   send:'<path d="M21 3 10.5 13.5"/><path d="M21 3l-7 18-3.5-7.5L3 10z"/>',
-  flask:'<path d="M9 3h6M10 3v6L4.5 19a1.6 1.6 0 0 0 1.4 2.4h12.2A1.6 1.6 0 0 0 19.5 19L14 9V3"/>'
+  flask:'<path d="M9 3h6M10 3v6L4.5 19a1.6 1.6 0 0 0 1.4 2.4h12.2A1.6 1.6 0 0 0 19.5 19L14 9V3"/>',
+  download:'<path d="M12 4v10.5"/><path d="m7.5 10.5 4.5 4.5 4.5-4.5"/><path d="M5 20h14"/>'
 };
 function addrHTML(a){
   const s = String(a == null ? "" : a);
@@ -415,6 +416,62 @@ function logEvent(c, action, detail){
   c.events.push({ at: new Date().toISOString(), actorId: S.meId, action, detail });
 }
 
+/* ============================ التثبيت ============================ */
+let deferredPrompt = null;
+const INSTALL_KEY = APP.store + ".installed";
+
+function isStandalone(){
+  try{ return window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone === true; }catch(e){ return false; }
+}
+function canShowInstall(){
+  if (isStandalone()) return false;
+  try{ if (localStorage.getItem(INSTALL_KEY) === "1") return false; }catch(e){}
+  return true;
+}
+function markInstalled(){
+  try{ localStorage.setItem(INSTALL_KEY, "1"); }catch(e){}
+  deferredPrompt = null;
+}
+window.addEventListener("beforeinstallprompt", function(e){
+  e.preventDefault();
+  deferredPrompt = e;
+  if ((location.hash || "").indexOf("#/home") === 0) route();
+});
+window.addEventListener("appinstalled", function(){
+  markInstalled();
+  route();
+  toast("اتثبّت — الأيقونة بقت على شاشتك");
+});
+function openInstallSheet(){
+  const link = location.origin + location.pathname;
+  const ua = navigator.userAgent || "";
+  const ios = /iPad|iPhone|iPod/.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  const android = /Android/.test(ua);
+  let steps;
+  if (ios) {
+    steps = ["دوس زر المشاركة في سفاري (المربع اللي فيه سهم لفوق).",
+             "اختار «إضافة إلى الشاشة الرئيسية».",
+             "دوس «إضافة». الأيقونة هتنزل وتفتح من غير شريط العنوان."];
+  } else if (android) {
+    steps = ["افتح قايمة كروم (التلات نقط فوق على اليمين).",
+             "اختار «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية».",
+             "دوس «تثبيت». الأيقونة هتنزل على الشاشة."];
+  } else {
+    steps = ["دوس أيقونة التثبيت اللي جنب عنوان الصفحة في المتصفح.",
+             "أو من قايمة المتصفح اختار «تثبيت» أو «Install».",
+             "هيفتح في نافذة لوحده، ومن غير شريط عنوان."];
+  }
+  openSheet('<h3>ثبّت التطبيق على موبايلك</h3>' +
+    '<p class="sub2">بيبقى أيقونة على الشاشة الرئيسية، بيفتح على طول، وبيفتح من غير إنترنت كمان.</p>' +
+    '<div class="card" style="box-shadow:none;border:1.5px solid var(--line);margin:12px 0 10px">' +
+      steps.map((s,i)=>'<div class="row" style="border:0;padding:8px 0"><div class="av" style="width:26px;height:26px;font-size:12px">' + (i+1) + '</div><div class="grow sub2" style="color:var(--ink)">' + esc(s) + '</div></div>').join("") +
+    '</div>' +
+    '<div class="tiny muted" style="margin-bottom:6px">أو افتح اللينك على أي جهاز:</div>' +
+    '<div class="ipay" style="margin-bottom:12px;padding:12px"><div class="addr" style="margin:0"><div class="val" style="font-size:12.5px">' + esc(link) + '</div>' +
+    '<button class="copy" data-act="copy" data-copy="' + esc(link) + '">انسخ ' + ic("copy", 15) + '</button></div></div>' +
+    '<button class="btn light" data-act="close-sheet">تمام</button>');
+}
+
 /* ============================ الأفعال ============================ */
 function claimPayment(c, inst, reference, note, proof){
   reference = (reference||"").trim();
@@ -534,10 +591,11 @@ function header(title, sub, opts){
   return '<div class="top">' +
     '<div class="brand">' +
       '<div class="logo">' + esc(APP.mark || APP.name.slice(0,1)) + '</div>' +
-      '<div><div class="brand-name">' + esc(title || APP.name) + '</div>' +
+      '<div style="min-width:0"><div class="brand-name">' + esc(title || APP.name) + '</div>' +
       (sub ? '<div class="brand-sub">' + esc(sub) + '</div>' : '') + '</div>' +
     '</div>' +
-    '<div style="display:flex;gap:8px">' +
+    '<div style="display:flex;gap:8px;flex:0 0 auto">' +
+      (opts.install && canShowInstall() ? '<button class="iconbtn" data-act="install" aria-label="ثبّت التطبيق" title="ثبّت التطبيق">' + ic("download", 20) + '</button>' : '') +
       (opts.bell === false ? "" : '<a class="iconbtn" href="#/notifications">' + ic("bell", 20) + (unreadCount() ? '<i class="dot"></i>' : '') + '</a>') +
       (opts.back ? '<a class="iconbtn" href="' + opts.back + '">›</a>' : '') +
     '</div>' +
@@ -644,7 +702,7 @@ function viewHome(){
   const circles = activeCircles();
   let pending = 0;
   circles.forEach(c => pending += paymentsToMe(c).length);
-  let html = header(APP.name, APP.tagline);
+  let html = header(APP.name, APP.tagline, { install: true });
   if (pending) html += '<a href="#/confirm" class="card" style="display:flex;align-items:center;gap:12px;background:var(--gold-soft);border:1px solid #EFD9A0">' +
     '<span style="color:#8a6a08;display:flex">' + ic("send",22) + '</span><div class="grow"><div class="name">عندك ' + pending + ' تحويل مستني تأكيد</div><div class="sub2">حد قال إنه حوّل لك — أكّد الاستلام</div></div><span style="color:#8a6a08">‹</span></a>';
   if (!circles.length) {
@@ -1067,6 +1125,20 @@ document.addEventListener("click", function(ev){
 
   switch(act){
     case "close-sheet": closeSheet(); break;
+    case "install": {
+      if (deferredPrompt) {
+        const ev = deferredPrompt; deferredPrompt = null;
+        try { ev.prompt(); } catch(e) { openInstallSheet(); break; }
+        ev.userChoice.then(function(res){
+          if (res && res.outcome === "accepted") markInstalled();
+          route();
+        }).catch(function(){});
+        setTimeout(route, 900);
+      } else {
+        openInstallSheet();
+      }
+      break;
+    }
     case "copy": copyText(el.getAttribute("data-copy"), "اتنسخ عنوان تجريبي — مش عنوان حقيقي ومش بيستقبل فلوس"); break;
     case "tab": S.view[id] = { tab: d.tab }; save(); route(); break;
     case "print": window.print(); break;

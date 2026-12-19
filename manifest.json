@@ -1,0 +1,19 @@
+{
+  "name": "جمعية تك",
+  "short_name": "جمعية تك",
+  "description": "دفتر الجمعية: مين في الدور، مين حوّل، مين استلم.",
+  "id": "/jameya/",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#F6F1E7",
+  "theme_color": "#0B5C4B",
+  "dir": "rtl",
+  "lang": "ar",
+  "icons": [
+    { "src": "./icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "./icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "./icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

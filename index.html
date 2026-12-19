@@ -351,7 +351,7 @@ function seed(){
     ["أحمد سيد",    "01x xxx xxx1", "ahmed.sayed@instapay.invalid", "ipa",   "admin"],
     ["منى عبد الله","01x xxx xxx2", "01x xxx xxx2",                "phone", "member"],
     ["سامح فؤاد",   "01x xxx xxx3", "s.fouad@instapay.invalid",    "ipa",   "member"],
-    ["أنت",         "01x xxx xxx4", "mahmoud@instapay.invalid",    "ipa",   "member"],
+    ["محمود",       "01x xxx xxx4", "mahmoud@instapay.invalid",    "ipa",   "member"],
     ["هند مصطفى",   "01x xxx xxx5", "01x xxx xxx5",                "phone", "member"],
     ["كريم فتحي",   "01x xxx xxx6", "karim.fathy@instapay.invalid","ipa",   "member"],
     ["نورهان علي",  "01x xxx xxx7", "nourhan@instapay.invalid",    "ipa",   "member"],
@@ -526,11 +526,12 @@ function riskMembers(c){
     const got = c.rounds.find(r => r.beneficiaryId === m.id && r.status === "received");
     if (!got) return;
     const open = c.installments.filter(i => i.memberId === m.id && i.roundNo > got.no && (eff(i)==="late" || eff(i)==="due"));
-    if (!open.length) return;
     const late = open.filter(i => eff(i)==="late");
+    if (!late.length) return;
     out.push({ m, got, lateCount: late.length, openCount: open.length,
+      overdue: late.reduce((a,i) => a + Math.max(i.amount - (i.confirmedTotal||0), 0), 0),
       unpaid: open.reduce((a,i) => a + Math.max(i.amount - (i.confirmedTotal||0), 0), 0),
-      oldest: open.map(i => i.dueDate).sort()[0] });
+      oldest: late.map(i => i.dueDate).sort()[0] });
   });
   return out.sort((a,b) => b.unpaid - a.unpaid);
 }
@@ -950,7 +951,7 @@ function viewAdmin(id){
       '<div class="row-between"><div class="name" style="color:#8a3a16">⚠ استلم دوره ومش بيدفع</div>' +
       '<span class="tag" style="background:#fff;color:#8a3a16">' + risky.length + '</span></div>' +
       risky.map(r => '<div class="mline" style="border-color:#E8C4B0"><div class="av" style="width:32px;height:32px;font-size:13px;background:#fff;color:#8a3a16">' + esc(r.m.name.trim().charAt(0)) + '</div>' +
-        '<div class="w"><b>' + esc(r.m.name) + '</b><span>استلم دور ' + r.got.no + ' (' + dstr(r.got.dueDate) + ') · عليه ' + money(r.unpaid) + ' ج.م في ' + r.openCount + ' قسط' + (r.lateCount ? ' · متأخر من ' + dstr(r.oldest) : '') + '</span></div>' +
+        '<div class="w"><b>' + esc(r.m.name) + '</b><span>استلم دور ' + r.got.no + ' (' + dstr(r.got.dueDate) + ') · متأخر ' + money(r.overdue) + ' ج.م من ' + dstr(r.oldest) + ' · والباقي عليه ' + money(r.unpaid) + ' ج.م في ' + r.openCount + ' قسط</span></div>' +
         (canDo(c,"members") ? '<button class="btn sm" style="background:#8a3a16;padding:7px 10px" data-act="remind" data-id="' + c.id + '" data-mid="' + r.m.id + '">تذكير</button>' : '') + '</div>').join("") +
       '<div class="tiny" style="color:#8a3a16;margin-top:8px">أخطر حالة في الجمعية: خد فلوسه ومفيش حاجة بتمنعه. التطبيق بيسجل ومابيحكمش — القرار ليك: تذكير، تعليق، أو تسوية مكتوبة.</div></div>';
   }
@@ -1207,7 +1208,7 @@ function viewHome(){
     if (!risky.length) return;
     html += '<a href="#/admin/' + c.id + '" class="card" style="display:flex;align-items:center;gap:12px;background:#F7E4DA;border:1px solid #E8C4B0">' +
       '<span style="color:#8a3a16;display:flex">' + ic("info",20) + '</span><div class="grow"><div class="name" style="color:#8a3a16">' + risky.length + ' استلم ومش بيدفع</div>' +
-      '<div class="sub2" style="color:#8a3a16">' + esc(risky.map(r=>r.m.name.split(" ")[0]).join("، ")) + ' · ' + money(risky.reduce((a,r)=>a+r.unpaid,0)) + ' ج.م</div></div><span style="color:#8a3a16">‹</span></a>';
+      '<div class="sub2" style="color:#8a3a16">' + esc(risky.map(r=>r.m.name.split(" ")[0]).join("، ")) + ' · متأخر ' + money(risky.reduce((a,r)=>a+r.overdue,0)) + ' ج.م</div></div><span style="color:#8a3a16">‹</span></a>';
   });
   if (!circles.length) {
     html += '<div class="card empty"><div style="font-size:34px">📒</div><p>لسه مفيش جمعية.<br>اعمل واحدة، وابعت الكود لأصحابك.</p><a class="btn" href="#/create">اعمل جمعية</a></div>';
@@ -1674,7 +1675,7 @@ function viewClose(id){
   html += '<div class="card"><div class="name">الاتفاق</div><div class="sub2">نسخة ' + (c.agreement.version||1) + ' · وافق عليها ' +
     ((c.agreement.acceptedBy||[]).filter(x => x.version === (c.agreement.version||1)).length) + ' من ' + c.members.length + ' عضو' +
     ((c.agreement||{}).clause ? ' · شرط إضافي: ' + esc(c.agreement.clause) : '') + '</div>' +
-    (risky.length ? '<div class="hr"></div><div class="sub2" style="color:var(--orange)">استلموا ولسه عليهم: ' + risky.map(r => esc(r.m.name) + ' (' + money(r.unpaid) + ')').join('، ') + '</div>' : '') +
+    (risky.length ? '<div class="hr"></div><div class="sub2" style="color:var(--orange)">استلموا ولسه عليهم: ' + risky.map(r => esc(r.m.name) + ' (متأخر ' + money(r.overdue) + ')').join('، ') + '</div>' : '') +
     ((c.exitRequests||[]).filter(x=>x.status==="resolved").length ? '<div class="hr"></div><div class="sub2">تسويات خروج: ' + (c.exitRequests||[]).filter(x=>x.status==="resolved").map(x => esc(adminName(c,x.mid)) + ' · ' + esc((EXIT_OPTIONS.find(o=>o[0]===x.resolution)||["",""])[1])).join('، ') + '</div>' : '') +
     '</div>';
   html += '<div class="note warn" style="margin-bottom:14px">الإغلاق بموافقة كل الأعضاء. الجمعية المقفولة بتفتح تاني في 30 يوم لو اتقفلت بالغلط.</div>';

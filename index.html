@@ -247,6 +247,7 @@ textarea.input{min-height:96px;resize:vertical;line-height:1.6}
    ملف واحد، JavaScript عادي، من غير framework ولا build.
    البيانات على الجهاز: jameya.v1 (جمعياتك) و jameya.demo.v1 (الجمعية الوهمية)
    ============================================================================ */
+/*@@ENGINE-START@@*/
 var APP = {
   name: "جمعية تك",
   tagline: "دفتر الجمعية",
@@ -254,7 +255,7 @@ var APP = {
   demoStore: "jameya.demo.v1",
   oldBackup: "jameya.v21.backup",
   modeKey: "jameya.mode",
-  version: 22
+  version: 23
 };
 
 /* ============================ أدوات ============================ */
@@ -938,10 +939,41 @@ function addMember(c, data){
   c.members.push(m);
   c.membersCount = activeMembers(c).length;
   if (c.status === "draft" && c.draw) voidDraw(c, "اتلغت القرعة لأن عدد الأعضاء اتغير");
+  // عضو جديد في جمعية بدأت: بيدخل بآخر دور، والجمعية بتطول شهر، وعليه الشهور اللي لسه ما اتقبضتش
+  if (c.status !== "draft" && c.rounds && c.rounds.length) extendCircleForMember(c, m);
   audit(c, "إضافة عضو", name);
   logEvent(c, "إضافة عضو", name + " · دور " + pos);
   save();
   return m;
+}
+
+/* عضو انضم بعد بداية الجمعية: بياخد دور في آخر الترتيب، والجمعية بتطول شهر،
+   وعليه أقساط الشهور اللي لسه ما اتقبضتش. */
+function extendCircleForMember(c, m){
+  var last = c.rounds.slice().sort(function(a, b){ return a.no - b.no; })[c.rounds.length - 1];
+  if (!last) return;
+  var no = last.no + 1;
+  var lastDue = D(last.dueDate);
+  var due = iso(new Date(lastDue.getFullYear(), lastDue.getMonth() + 1, Math.min(Math.max(Number(c.dueDay) || 25, 1), 28)));
+  if (c.rounds.some(function(r){ return r.no === no; })) return;
+  c.rounds.push({ no: no, dueDate: due, beneficiaryId: m.id, status: "upcoming", receivedAt: null,
+    payTo: snapPayTo(m, due), addedByJoin: true });
+  activeMembers(c).forEach(function(mm){
+    var own = mm.id === m.id;
+    c.installments.push({
+      id: uid("ins"), roundNo: no, memberId: mm.id, amount: c.installment, dueDate: due,
+      status: own ? "waived" : "due", confirmedTotal: 0, claimedAt: null, receiverId: m.id,
+      waivedReason: own ? "دوره — مابيدفعش لنفسه" : null, selfSettled: own
+    });
+  });
+  c.rounds.forEach(function(r){
+    if (r.no === no || r.status === "received") return;
+    if (c.installments.some(function(i){ return i.roundNo === r.no && i.memberId === m.id; })) return;
+    c.installments.push({ id: uid("ins"), roundNo: r.no, memberId: m.id, amount: c.installment, dueDate: r.dueDate,
+      status: "due", confirmedTotal: 0, claimedAt: null, receiverId: r.beneficiaryId, joinedLate: true });
+  });
+  c.membersCount = activeMembers(c).length;
+  logEvent(c, "عضو انضم بعد البداية", m.name + " · دور " + no + " · الجمعية بقت " + c.rounds.length + " شهر");
 }
 
 /* استبدال عضو: العضو الجديد بياخد نفس الترتيب ونفس الدور، وأرقام اللي خرج بتفضل زي ما هي */
@@ -1349,6 +1381,259 @@ function makeCircle(cfg){
   });
   return c;
 }
+/* ============================ محرك الأفعال ============================
+   نفس الكود بيشتغل في المتصفح وفي السيرفر. في المتصفح بيدير حالة الجهاز،
+   وفي السيرفر بيدير نسخة الجمعية اللي في قاعدة البيانات. الصلاحيات بتتفحص هنا
+   عشان السيرفر مايعتمدش على إن المتصفح خبّى الزرار.
+   ==================================================================== */
+var ENGINE_GUARD = {
+  member_add: "members", member_replace: "members", member_suspend: "members",
+  member_unsuspend: "members", member_remind: "members",
+  join_approve: "members", join_reject: "members",
+  order_request: "order", order_approve: "member",
+  draw_start: "owner", draw_next: "owner", circle_start: "owner",
+  circle_close: "close", circle_reopen: "close",
+  payment_record: "confirm", payment_reverse: "confirm",
+  agreement_clause: "owner",
+  exit_request: "member", exit_resolve: "members",
+  admin_appoint: "appoint", admin_unappoint: "appoint", admin_perms: "appoint",
+  visibility_set: "visibility",
+  circle_update: "owner"
+};
+function engineAllowed(c, gate){
+  if (!gate) return true;
+  if (gate === "owner") return isOwner(c);
+  if (gate === "member") return !!meIn(c);
+  return canDo(c, gate);
+}
+function engineErr(msg){ return { error: msg }; }
+function engineApply(state, actorMemberId, circleId, action, payload){
+  S = state;
+  S.meId = actorMemberId;
+  var c = circleById(circleId);
+  if (!c) return engineErr("الجمعية مش موجودة");
+  if (!meIn(c)) return engineErr("إنت مش عضو في الجمعية دي");
+  var gate = ENGINE_GUARD[action];
+  if (!engineAllowed(c, gate)) return engineErr("مش من حقك تعمل ده");
+  var p = payload || {};
+
+  switch (action) {
+    case "payment_claim": {
+      var inst = c.installments.find(function(i){ return i.id === p.installmentId; });
+      if (!inst) return engineErr("القسط مش موجود");
+      if (inst.memberId !== S.meId && !canDo(c, "confirm")) return engineErr("القسط ده مش عليك");
+      if (instState(c, inst) === "waived") return engineErr("دورك — مابتدفعش لنفسك");
+      if (instState(c, inst) === "confirmed") return engineErr("القسط ده اتأكد خلاص");
+      var ok = claimPayment(c, inst, {
+        amount: p.amount, method: p.method, reference: p.reference, note: p.note,
+        proof: p.proof || null, payerId: inst.memberId, byAdmin: inst.memberId !== S.meId
+      });
+      return ok ? { ok: true, circle: c } : engineErr("الدفعة ماتسجلتش");
+    }
+    case "payment_record": {
+      var inst2 = c.installments.find(function(i){ return i.id === p.installmentId; });
+      if (!inst2) return engineErr("القسط مش موجود");
+      var mid2 = p.mid || inst2.memberId;
+      if (mid2 !== inst2.memberId) return engineErr("القسط ده مش على العضو ده");
+      var ok2 = claimPayment(c, inst2, { amount: p.amount, method: p.method, reference: p.reference, note: p.note, payerId: mid2, byAdmin: true });
+      return ok2 ? { ok: true, circle: c } : engineErr("الدفعة ماتسجلتش");
+    }
+    case "payment_confirm": {
+      var pay = c.payments.find(function(x){ return x.id === p.paymentId; });
+      if (!pay) return engineErr("الدفعة مش موجودة");
+      if (pay.receiverId !== S.meId && !canDo(c, "confirm")) return engineErr("التأكيد للمستلم بس");
+      if (pay.status !== "claimed") return engineErr("الدفعة دي مش مستنية تأكيد");
+      var r1 = confirmPayment(c, pay, p.amount);
+      return r1 ? { ok: true, circle: c, result: r1 } : engineErr("ماحصلش تأكيد");
+    }
+    case "payment_reject": {
+      var pay2 = c.payments.find(function(x){ return x.id === p.paymentId; });
+      if (!pay2) return engineErr("الدفعة مش موجودة");
+      if (pay2.receiverId !== S.meId && !canDo(c, "confirm")) return engineErr("ده للمستلم بس");
+      if (pay2.status !== "claimed") return engineErr("الدفعة دي مش مستنية رد");
+      rejectPayment(c, pay2, p.reason);
+      return { ok: true, circle: c };
+    }
+    case "payment_reverse": {
+      var pay3 = c.payments.find(function(x){ return x.id === p.paymentId; });
+      if (!pay3) return engineErr("الدفعة مش موجودة");
+      if (pay3.status === "reversed") return engineErr("الدفعة مرجوعة خلاص");
+      reversePayment(c, pay3, p.why || "الأمين رجّعها");
+      return { ok: true, circle: c };
+    }
+    case "member_add": {
+      var m1 = addMember(c, { name: p.name, phone: p.phone, instapay: p.instapay });
+      return m1 ? { ok: true, circle: c, memberId: m1.id } : engineErr("العضو ماتضافش");
+    }
+    case "member_replace": {
+      var rr = replaceMember(c, p.outMid, { name: p.name, phone: p.phone, instapay: p.instapay });
+      if (rr.error) return engineErr(rr.error);
+      return { ok: true, circle: c, memberId: rr.member.id, roundNo: rr.roundNo };
+    }
+    case "member_suspend": { suspendMember(c, p.mid, p.reason); return { ok: true, circle: c }; }
+    case "member_unsuspend": { unsuspendMember(c, p.mid); return { ok: true, circle: c }; }
+    case "member_remind": { remindMember(c, p.mid); return { ok: true, circle: c }; }
+    case "join_approve": {
+      var j = (c.joinRequests || []).find(function(x){ return x.id === p.jid; });
+      if (!j) return engineErr("الطلب مش موجود");
+      var mj = addMember(c, j);
+      if (!mj) return engineErr("العضو ماتضافش");
+      if (j.userId) mj.userId = j.userId;
+      c.joinRequests = c.joinRequests.filter(function(x){ return x.id !== p.jid; });
+      save();
+      return { ok: true, circle: c, memberId: mj.id, userId: j.userId || null };
+    }
+    case "join_reject": {
+      var j2 = (c.joinRequests || []).find(function(x){ return x.id === p.jid; });
+      if (!j2) return engineErr("الطلب مش موجود");
+      c.joinRequests = c.joinRequests.filter(function(x){ return x.id !== p.jid; });
+      audit(c, "رفض طلب انضمام", j2.name || "");
+      save();
+      return { ok: true, circle: c };
+    }
+    case "order_request": {
+      var r2 = requestOrderChange(c, Number(p.from), Number(p.to));
+      if (r2.error) return engineErr(r2.error);
+      return { ok: true, circle: c, done: !!r2.done, pending: r2.pending || null };
+    }
+    case "order_approve": {
+      var st = approveOrder(c, p.rid);
+      if (st === "missing") return engineErr("الطلب مش موجود");
+      return { ok: true, circle: c, status: st };
+    }
+    case "draw_start": {
+      var d1 = drawStart(c);
+      if (d1 && d1.error) return engineErr(d1.error);
+      return { ok: true, circle: c };
+    }
+    case "draw_next": { drawNext(c); return { ok: true, circle: c }; }
+    case "circle_start": {
+      var s1 = startCircle(c, !!p.confirmed);
+      if (s1.error) return engineErr(s1.error);
+      return { ok: true, circle: c, result: s1 };
+    }
+    case "circle_close": { closeCircle(c); return { ok: true, circle: c }; }
+    case "circle_reopen": { reopenCircle(c); return { ok: true, circle: c }; }
+    case "agreement_accept": { acceptAgreement(c, S.meId); return { ok: true, circle: c }; }
+    case "agreement_clause": { saveClause(c, p.clause); return { ok: true, circle: c }; }
+    case "exit_request": {
+      var emid = p.mid || S.meId;
+      if (emid !== S.meId && !canDo(c, "members")) return engineErr("مش من حقك");
+      requestExit(c, emid, p.reason);
+      return { ok: true, circle: c };
+    }
+    case "exit_resolve": {
+      var x = (c.exitRequests || []).find(function(y){ return y.id === p.xid; });
+      if (!x) return engineErr("الطلب مش موجود");
+      var repl = null;
+      if (p.opt === "replace") {
+        if (!p.name || !p.phone || !p.instapay) return engineErr("لازم بيانات العضو الجديد");
+        var rr2 = replaceMember(c, x.mid, { name: p.name, phone: p.phone, instapay: p.instapay });
+        if (rr2.error) return engineErr(rr2.error);
+        repl = rr2.member.id;
+      }
+      x.status = "resolved"; x.resolution = p.opt; x.resolvedAt = nowISO(); x.resolvedBy = S.meId;
+      if (repl) x.replacementMemberId = repl;
+      var optRow = EXIT_OPTIONS.find(function(o){ return o[0] === p.opt; });
+      audit(c, "تسوية خروج", ((memberById(c, x.mid) || {}).name || "") + " · " + (optRow ? optRow[1] : ""));
+      notify(c, x.mid, "اتفق على خروجك", (optRow ? optRow[1] : "") + ". التفاصيل في سجل الجمعية.");
+      save();
+      return { ok: true, circle: c, replacementMemberId: repl };
+    }
+    case "admin_appoint": {
+      if (p.mid === c.adminId || adminEntry(c, p.mid)) return engineErr("ده أمين خلاص");
+      var ma = memberById(c, p.mid);
+      if (!ma) return engineErr("العضو مش موجود");
+      if (!isOwner(c) && !canManageAdmin(c, p.mid)) return engineErr("مش من حقك تعيّن ده");
+      c.admins.push({ mid: ma.id, perms: Object.assign({}, PERM_DEFAULT), appointedBy: S.meId, appointedAt: nowISO() });
+      audit(c, "تعيين أمين", ma.name);
+      notify(c, ma.id, "إنت أمين الجمعية", "اتعيّنت أمين في " + c.name + ".");
+      save();
+      return { ok: true, circle: c };
+    }
+    case "admin_unappoint": {
+      if (p.mid === c.adminId) return engineErr("المالك مايتشالش");
+      if (!canManageAdmin(c, p.mid)) return engineErr("مش من حقك");
+      c.admins = (c.admins || []).filter(function(a){ return a.mid !== p.mid; });
+      audit(c, "إلغاء تعيين أمين", ((memberById(c, p.mid) || {}).name) || "");
+      save();
+      return { ok: true, circle: c };
+    }
+    case "admin_perms": {
+      var e2 = adminEntry(c, p.mid);
+      if (!e2) return engineErr("العضو ده مش أمين");
+      if (!canManageAdmin(c, p.mid)) return engineErr("مش من حقك");
+      if (!PERM_ROWS.some(function(r){ return r[0] === p.k; })) return engineErr("صلاحية مش معروفة");
+      e2.perms = Object.assign({}, PERM_DEFAULT, e2.perms || {});
+      e2.perms[p.k] = !!p.value;
+      audit(c, "تعديل صلاحيات", ((memberById(c, p.mid) || {}).name || "") + " · " + p.k + " = " + (p.value ? "تشغيل" : "إيقاف"));
+      save();
+      return { ok: true, circle: c };
+    }
+    case "visibility_set": {
+      if (!VIS_ROWS.some(function(r){ return r[0] === p.k; })) return engineErr("إعداد مش معروف");
+      c.visibility = Object.assign({}, VIS_DEFAULT, c.visibility || {});
+      c.visibility[p.k] = !!p.value;
+      audit(c, "تعديل اللي بيتشاف", p.k + " = " + (p.value ? "ظاهر" : "مخفي"));
+      save();
+      return { ok: true, circle: c };
+    }
+    case "circle_update": {
+      if (p.name != null) c.name = String(p.name).slice(0, 60).trim() || c.name;
+      if (p.dueDay != null) c.dueDay = Math.min(Math.max(Number(p.dueDay) || 25, 1), 28);
+      save();
+      return { ok: true, circle: c };
+    }
+    case "member_self_update": {
+      var ms = memberById(c, S.meId);
+      if (!ms) return engineErr("مش عضو");
+      var nmx = String(p.name || "").slice(0, 40).trim();
+      if (nmx) ms.name = nmx;
+      if (p.phone != null) ms.phone = String(p.phone).slice(0, 24);
+      if (p.instapay != null && p.instapay !== ms.instapay) {
+        ms.instapayOld = ms.instapay;
+        ms.instapay = String(p.instapay).slice(0, 60);
+        ms.kind = ms.instapay.indexOf("@") > 0 ? "ipa" : "phone";
+        ms.addressUpdatedAt = nowISO();
+        var cur2 = currentRound(c);
+        if (cur2 && cur2.beneficiaryId === ms.id) {
+          var claimed2 = (c.payments || []).some(function(pp){
+            var ii = c.installments.find(function(x){ return x.id === pp.installmentId; });
+            return ii && ii.roundNo === cur2.no && pp.status !== "reversed";
+          });
+          if (!claimed2) {
+            cur2.payToOld = cur2.payToOld || [];
+            cur2.payToOld.push(cur2.payTo);
+            cur2.payTo = snapPayTo(ms, todayISO());
+          }
+        }
+        audit(c, "تغيير عنوان انستاباي", ms.instapay);
+      }
+      save();
+      return { ok: true, circle: c };
+    }
+    default:
+      return engineErr("أمر مش معروف: " + action);
+  }
+}
+/* ينشئ مستند جمعية جديدة (بيستخدمه المتصفح والسيرفر) */
+function newCircleDoc(meMember, cfg){
+  var c = {
+    id: cfg.id, name: String(cfg.name || "").slice(0, 60), adminId: meMember.id,
+    installment: Number(cfg.installment) || 0, membersCount: Number(cfg.membersCount) || 3,
+    period: "monthly", dueDay: Math.min(Math.max(Number(cfg.dueDay) || 25, 1), 28),
+    startDate: cfg.startDate || todayISO(), orderMode: cfg.orderMode === "draw" ? "draw" : "manual",
+    inviteCode: cfg.inviteCode, status: "draft", createdAt: nowISO(),
+    members: [meMember], rounds: [], installments: [], payments: [], credits: [],
+    visibility: Object.assign({}, VIS_DEFAULT), admins: [],
+    agreement: { version: 1, acceptedBy: [], clause: "", versions: [] },
+    events: [], notifications: [], audit: [], reminders: [], orderRequests: [],
+    joinRequests: [], exitRequests: [], draw: null, v: APP.version
+  };
+  c.audit.push({ id: uid("aud"), at: nowISO(), actorId: meMember.id, action: "إنشاء جمعية", detail: c.name + " · " + money(c.installment) + " ج.م · " + c.membersCount + " أعضاء", ref: null });
+  return c;
+}
+/*@@ENGINE-END@@*/
 function seedDemo(){
   var y = new Date().getFullYear(), m = new Date().getMonth();
   function mem(id, name, phone, ipa, pos, role){
@@ -1481,7 +1766,8 @@ function invitePayload(c){
   }));
 }
 function inviteText(c){
-  var link = appLink("#/j/" + invitePayload(c));
+  var token = (S.tokens || {})[c.id];
+  var link = token ? appLink("#/i/" + token) : appLink("#/j/" + invitePayload(c));
   return "انضم لجمعية «" + c.name + "» على جمعية تك\n" +
     "القسط " + money(c.installment) + " جنيه في الشهر، وكل واحد بيقبض " + money(payoutOf(c)) + " جنيه في دوره.\n" +
     "افتح اللينك ده واكتب اسمك ورقمك:\n" + link;
@@ -1765,10 +2051,19 @@ function viewAccount(){
     '<div class="sub2" style="margin-bottom:12px">ده العنوان اللي الأعضاء بيحوّلوا عليه في شهرك. أي تغيير بيتسجل بتاريخه.</div>' +
     '<button class="btn" type="submit">احفظ بياناتك</button></form>';
 
-  html += '<div class="card"><h2 style="margin-bottom:6px">الدفتر محفوظ على الموبايل ده بس</h2>' +
-    '<div class="sub2">مفيش سيرفر ولا حساب سحابي في النسخة دي: جمعياتك وأقساطك على الجهاز ده. لو مسحت بيانات المتصفح أو غيّرت الموبايل، اعمل نسخة احتياطية الأول.</div>' +
+  if (MODE === "real" && SESSION) {
+    html += '<div class="card"><div class="row" style="border:0;padding:0"><div class="grow"><div class="name">حسابك على السيرفر</div>' +
+      '<div class="sub2 num" dir="ltr">' + esc(SESSION.email || "") + "</div></div>" +
+      '<button class="btn sm light" data-act="auth-signout">خروج</button></div>' +
+      '<div class="hr"></div><div class="tiny muted">جمعياتك محفوظة على حسابك، وبتتزامن مع الأعضاء اللي في الجمعية.</div></div>';
+  }
+  html += '<div class="card"><h2 style="margin-bottom:6px">' + (MODE === "real" && SESSION ? "نسخة على جهازك كمان" : "الدفتر محفوظ على الموبايل ده بس") + "</h2>" +
+    '<div class="sub2">' + (MODE === "real" && SESSION
+      ? "التطبيق بيفتح من غير إنترنت ويعرض آخر نسخة نزلت، لكن التسجيل بيحتاج اتصال."
+      : "مفيش سيرفر ولا حساب سحابي في النسخة دي: جمعياتك وأقساطك على الجهاز ده. لو مسحت بيانات المتصفح أو غيّرت الموبايل، اعمل نسخة احتياطية الأول.") + "</div>" +
     '<div class="row-btns" style="margin-top:12px"><button class="btn light" data-act="export">نسخة احتياطية</button>' +
-    '<button class="btn light" data-act="import">رجوع من ملف</button></div></div>';
+    '<button class="btn light" data-act="import">رجوع من ملف</button></div>' +
+    (MODE === "real" && SESSION ? '<button class="btn light" style="margin-top:10px" data-act="migrate-local">ارفع جمعيات الجهاز لحسابي</button>' : "") + "</div>";
 
   html += '<div class="card"><h2 style="margin-bottom:6px">التطبيق ده إيه</h2>' +
     '<div class="sub2">دفتر للجمعية: مين في الدور، مين حوّل، مين استلم. مفيش محفظة، مفيش رسوم، مفيش غرامات، ومفيش فلوس بتعدي من التطبيق. التحويل بيحصل على انستاباي بين الأعضاء، والتطبيق بيسجّل ويطابق بس.</div></div>';
@@ -2552,6 +2847,9 @@ function viewInvite(circleId){
   var c = circleById(circleId);
   if (!c) return viewHome();
   if (!isAdmin(c)) return viewCircle(circleId);
+  if (MODE === "real" && SESSION && supabaseReady() && !((S.tokens || {})[c.id])) {
+    ensureToken(c.id).then(function(t){ if (t) route(); }).catch(function(){});
+  }
   var text = inviteText(c);
   var html = backBar("دعوة أعضاء", "#/circle/" + c.id);
   html += '<div class="card"><h2 style="margin-bottom:8px">' + esc(c.name) + "</h2>" +
@@ -2561,9 +2859,15 @@ function viewInvite(circleId){
     '<button class="btn gold" data-act="wa-invite" data-id="' + c.id + '">ابعت الدعوة على واتساب</button>' +
     '<button class="btn light" style="margin-top:10px" data-act="copy" data-copy="' + esc(text) + '" data-copy-msg="اتنسخ نص الدعوة">انسخ النص</button></div>';
 
-  html += '<div class="card"><h2 style="margin-bottom:8px">إزاي بتشتغل</h2>' +
-    '<div class="sub2">اللينك شايل بيانات الجمعية بعد علامة #، فمش محتاج سيرفر. العضو بيفتح اللينك، بيكتب اسمه ورقمه، وبيبعتلك البيانات على واتساب. إنت بتدوس على اللينك اللي هيبعته، وبتوافق من التطبيق.</div>' +
-    '<div class="hr"></div><div class="tiny muted">كود الجمعية على الجهاز ده: <b>' + esc(c.inviteCode) + "</b> — يشتغل للانضمام من نفس الجهاز.</div></div>";
+  if (MODE === "real" && SESSION) {
+    html += '<div class="card"><h2 style="margin-bottom:8px">إزاي بتشتغل</h2>' +
+      '<div class="sub2">اللينك ده بيفتح التطبيق عند اللي هيستلمه. بيعمل حساب باسمه ورقمه، وبيبعتلك طلب انضمام. إنت بتوافق عليه من شاشة الأعضاء، وبعدها الجمعية بتظهرله على حسابه وبتتزامن معاك.</div>' +
+      '<div class="hr"></div><div class="tiny muted">لينك الدعوة: <b dir="ltr">' + esc((S.tokens || {})[c.id] ? appLink("#/i/" + S.tokens[c.id]) : "…") + "</b></div></div>";
+  } else {
+    html += '<div class="card"><h2 style="margin-bottom:8px">إزاي بتشتغل</h2>' +
+      '<div class="sub2">في وضع التجربة اللينك شايل بيانات الجمعية بعد علامة #، فمش محتاج سيرفر. العضو بيفتح اللينك، بيكتب اسمه ورقمه، وبيبعتلك البيانات على واتساب.</div>' +
+      '<div class="hr"></div><div class="tiny muted">كود الجمعية على الجهاز ده: <b>' + esc(c.inviteCode) + "</b> — يشتغل للانضمام من نفس الجهاز.</div></div>";
+  }
   return html + nav("");
 }
 
@@ -2657,6 +2961,8 @@ function route(){
   else if (view === "start") html = viewStart();
   else if (view === "circles") html = viewCircles();
   else if (view === "account") html = viewAccount();
+  else if (view === "auth") html = viewAuth();
+  else if (view === "i") html = viewInviteJoin(p[1]);
   else if (view === "notifications") html = viewNotifications();
   else if (view === "pay") html = viewPay(p[1], p[2] || p[1]);
   else if (view === "confirm") html = viewConfirm();
@@ -2678,18 +2984,46 @@ function route(){
   else if (view === "j") html = viewJoinPayload(p[1]);
   else if (view === "a") html = viewApprovePayload(p[1]);
   else html = viewHome();
-  var isLanding = view === "start" || (view === "home" && !S.circles.length && !S.profile.name);
+  var serverOn = MODE === "real" && typeof supabaseReady === "function" && supabaseReady();
+  if (serverOn && !SESSION && view !== "i") html = viewAuth();
+  var isLanding = !serverOn && (view === "start" || (view === "home" && !S.circles.length && !S.profile.name));
   if (isLanding) html = viewStart();
   document.getElementById("app").innerHTML = isLanding
     ? html
     : '<div class="wrap">' + demoBar() + html + "</div>";
   window.scrollTo(0, 0);
+  if (view === "i" && p[1] && typeof fillInviteBox === "function") {
+    try { fillInviteBox(decodeURIComponent(p[1])); } catch (e) {}
+  }
 }
 
 /* ============================ الأفعال ============================ */
 function memberOf(el){ return el.getAttribute("data-mid"); }
 
 function doCreate(){
+  if (MODE === "real" && SESSION && supabaseReady()) {
+    var nmS = document.getElementById("circleName");
+    var insS = document.getElementById("insInput");
+    var dueS = document.getElementById("dueDay");
+    var instS = parseAmount((insS && insS.value) || DRAFT.installment);
+    if (!(instS > 0)) { toast("اكتب قسط أكبر من صفر"); return null; }
+    if (DRAFT.members < 3) { toast("أقل عدد للجمعية 3 أعضاء"); return null; }
+    var nmS2 = String((nmS && nmS.value) || DRAFT.name || "").trim() || "جمعية جديدة";
+    serverCreateCircle({
+      name: nmS2, installment: instS,
+      membersCount: DRAFT.members, dueDay: Math.min(Math.max(Number((dueS && dueS.value) || DRAFT.dueDay) || 25, 1), 28),
+      orderMode: DRAFT.orderMode
+    }).then(function(res){
+      DRAFT = { installment: 2000, members: 8, orderMode: "manual", dueDay: 25, name: "" };
+      var made = circleById(res.circleId) || (res.doc ? res.doc : null);
+      if (!made) { location.hash = "#/home"; route(); return; }
+      location.hash = (made.orderMode === "draw" ? "#/draw/" : "#/invite/") + made.id;
+      route(); toast("اتعملت «" + made.name + "» — ابعت الدعوة");
+    }).catch(function(err){
+      toast((err && err.message) || "الجمعية ماتعملتش");
+    });
+    return null;
+  }
   var nmEl = document.getElementById("circleName");
   var name = String((nmEl && nmEl.value) || DRAFT.name || "").trim() || "جمعية جديدة";
   var insEl = document.getElementById("insInput");
@@ -3177,6 +3511,7 @@ document.addEventListener("submit", function(ev){
     var go = function(proof){
       var ok = claimPayment(found.c, found.inst, { method: method, reference: ref, note: note, proof: proof });
       if (!ok) return;
+      push(found.c.id, "payment_claim", { installmentId: found.inst.id, method: method, reference: ref, note: note });
       var rec = memberById(found.c, found.inst.receiverId);
       location.hash = "#/circle/" + found.c.id; route();
       openSheet("<h2>اتسجلت ✓</h2><p class=\"sub2\">الدفعة بقت «مستنية تأكيد». " + esc(rec ? rec.name : "المستلم") + " هو اللي بيأكد إنه استلم.</p>" +
@@ -3249,6 +3584,12 @@ document.addEventListener("submit", function(ev){
       if (ph3) m.phone = ph3;
     });
     save(); route(); toast("اتحفظت بياناتك");
+    if (MODE === "real" && SESSION && supabaseReady()) {
+      serverCall("profile_save", { name: nm3, phone: ph3, instapay: ip3 }).catch(function(){});
+      S.circles.forEach(function(cc){
+        if (meIn(cc)) push(cc.id, "member_self_update", { name: nm3, phone: ph3, instapay: ip3 });
+      });
+    }
     return;
   }
 });
@@ -3266,6 +3607,15 @@ document.addEventListener("change", function(ev){
       }
     }
     return;
+  }
+  if (act === "perm-toggle" || act === "vis-toggle") {
+    var cid0 = t.getAttribute("data-id");
+    var cc0 = circleById(cid0);
+    var k0 = t.getAttribute("data-k");
+    if (cc0 && MODE === "real" && SESSION) {
+      if (act === "perm-toggle") push(cid0, "admin_perms", { mid: t.getAttribute("data-mid"), k: k0, value: t.checked });
+      else push(cid0, "visibility_set", { k: k0, value: t.checked });
+    }
   }
   if (act === "admin-month") {
     var id = t.getAttribute("data-id");
@@ -3333,6 +3683,366 @@ function compress(dataUrl, cb){
   img.src = dataUrl;
 }
 
+/* ============================ السيرفر: حساب ومزامنة ============================
+   البيانات بتتحفظ على السيرفر. المتصفح بيعرض نسخة محلية عشان يفتح بسرعة،
+   وكل تغيير بيتبعت للسيرفر اللي بيتأكد من الصلاحية وبيرجع النسخة الرسمية.
+   ============================================================================ */
+var SUPA = { url: "", anon: "" };   /*@@SUPA-CONFIG@@*/
+var SESSION = null;
+var SESS_KEY = "jameya.session";
+var REMOTE = { offline: false, busy: 0 };
+var AUTHMODE = "in";
+var AUTHERR = "";
+
+function supabaseReady(){ return !!(SUPA.url && SUPA.anon); }
+function sessLoad(){
+  try { SESSION = JSON.parse(localStorage.getItem(SESS_KEY) || "null"); } catch (e) { SESSION = null; }
+  if (SESSION && !SESSION.access_token) SESSION = null;
+}
+function sessSave(s){ SESSION = s; try { localStorage.setItem(SESS_KEY, JSON.stringify(s)); } catch (e) {} }
+function sessClear(){ SESSION = null; try { localStorage.removeItem(SESS_KEY); } catch (e) {} }
+function stableMemberId(userId){ return "mem-" + String(userId || "").replace(/-/g, "").slice(0, 10); }
+
+async function sbAuth(path, body){
+  var res = await fetch(SUPA.url + path, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", apikey: SUPA.anon },
+    body: JSON.stringify(body || {})
+  });
+  var data = null;
+  try { data = await res.json(); } catch (e) { data = null; }
+  if (!res.ok) {
+    var msg = (data && (data.msg || data.error_description || data.error || data.message)) || "خطأ في السيرفر";
+    throw new Error(msg);
+  }
+  return data;
+}
+function sessionFromAuth(data){
+  return {
+    access_token: data.access_token, refresh_token: data.refresh_token,
+    expires_at: Date.now() + (Number(data.expires_in || 3600) * 1000) - 30000,
+    user_id: (data.user && data.user.id) || (SESSION && SESSION.user_id) || null,
+    email: (data.user && data.user.email) || (SESSION && SESSION.email) || ""
+  };
+}
+async function authSignIn(email, pass){
+  var data = await sbAuth("/auth/v1/token?grant_type=password", { email: email, password: pass });
+  var s = sessionFromAuth(data); sessSave(s); return s;
+}
+async function authSignUp(email, pass){
+  var data = await sbAuth("/auth/v1/signup", { email: email, password: pass });
+  if (data && data.access_token) { var s = sessionFromAuth(data); sessSave(s); return s; }
+  if (data && data.user) throw new Error("الحساب اتعمل — سجل دخول بنفس الإيميل والباسورد");
+  throw new Error("ماعرفناش نعمل الحساب");
+}
+async function authRefresh(){
+  if (!SESSION || !SESSION.refresh_token) throw new Error("لازم تسجل دخول تاني");
+  var data = await sbAuth("/auth/v1/token?grant_type=refresh_token", { refresh_token: SESSION.refresh_token });
+  var s = sessionFromAuth(data); sessSave(s); return s;
+}
+async function authSignOut(){
+  try { await fetch(SUPA.url + "/auth/v1/logout", { method: "POST", headers: { apikey: SUPA.anon, Authorization: "Bearer " + (SESSION ? SESSION.access_token : "") } }); } catch (e) {}
+  sessClear();
+}
+async function serverCall(action, body){
+  if (!supabaseReady()) throw new Error("السيرفر مش متظبط");
+  var payload = Object.assign({ action: action }, body || {});
+  var tryOnce = async function(){
+    var res = await fetch(SUPA.url + "/functions/v1/api", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", apikey: SUPA.anon, Authorization: "Bearer " + (SESSION ? SESSION.access_token : "") },
+      body: JSON.stringify(payload)
+    });
+    return res;
+  };
+  if (SESSION && SESSION.expires_at && Date.now() > SESSION.expires_at) { try { await authRefresh(); } catch (e) {} }
+  var res = await tryOnce();
+  if (res.status === 401) { await authRefresh(); res = await tryOnce(); }
+  var data = null;
+  try { data = await res.json(); } catch (e) { data = null; }
+  if (!res.ok) throw new Error((data && data.error) || "السيرفر رفض الطلب");
+  return data;
+}
+
+/* تحميل كل حاجة من السيرفر وبناء حالة الجهاز */
+async function remoteLoad(){
+  var st = await serverCall("my_state", {});
+  REMOTE.offline = false;
+  S.profile = st.profile || { name: "", phone: "", instapay: "" };
+  S.meId = stableMemberId(SESSION && SESSION.user_id);
+  S.tokens = S.tokens || {};
+  var circles = (st.circles || []).map(function(row){
+    var doc = row.doc || {};
+    doc.id = row.id;
+    if (!doc.members) doc.members = [];
+    return doc;
+  });
+  S.circles = circles;
+  (st.circles || []).forEach(function(row){
+    if (row.memberId) S.meId = row.memberId;
+  });
+  S.myRequests = st.myRequests || [];
+  S.owner = {};
+  (st.circles || []).forEach(function(row){ S.owner[row.id] = !!row.owner; });
+  save();
+  return st;
+}
+
+/* بعد أي حركة: السيرفر بيرجع النسخة الرسمية، بنستبدل نسخة الجهاز بيها */
+function applyServerDoc(doc){
+  if (!doc) return;
+  var i = -1;
+  for (var k = 0; k < S.circles.length; k++) if (S.circles[k].id === doc.id) { i = k; break; }
+  if (i >= 0) S.circles[i] = doc; else S.circles.push(doc);
+  save();
+}
+var PUSHQ = Promise.resolve();
+function push(circleId, act, payload){
+  if (MODE !== "real" || !SESSION || !supabaseReady()) return;
+  var opId = "op-" + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+  REMOTE.busy++;
+  PUSHQ = PUSHQ.then(function(){
+    return serverCall("circle_action", { circleId: circleId, act: act, payload: payload || {}, opId: opId })
+      .then(function(res){
+        REMOTE.busy--;
+        if (res && res.error) { toast(res.error); return refreshCircle(circleId); }
+        if (res && res.doc) { applyServerDoc(res.doc); route(); }
+      })
+      .catch(function(err){
+        REMOTE.busy--;
+        REMOTE.offline = true;
+        toast((err && err.message) || "مفيش اتصال — التغيير ماتحفظش على السيرفر");
+        refreshCircle(circleId);
+      });
+  });
+  return PUSHQ;
+}
+async function refreshCircle(circleId){
+  try { await remoteLoad(); route(); } catch (e) {}
+}
+
+/* إنشاء جمعية على السيرفر */
+async function serverCreateCircle(cfg){
+  var res = await serverCall("circle_create", cfg);
+  applyServerDoc(res.doc);
+  if (res.inviteToken) { S.tokens = S.tokens || {}; S.tokens[res.circleId] = res.inviteToken; }
+  save();
+  return res;
+}
+async function ensureToken(circleId){
+  S.tokens = S.tokens || {};
+  if (S.tokens[circleId]) return S.tokens[circleId];
+  var res = await serverCall("invite_create", { circleId: circleId });
+  if (res && res.token) { S.tokens[circleId] = res.token; save(); }
+  return res && res.token;
+}
+/* رفع جمعيات الجهاز لحسابه */
+async function migrateLocalCircles(){
+  var local = [];
+  try { local = JSON.parse(localStorage.getItem(APP.store) || "{}").circles || []; } catch (e) { local = []; }
+  var mine = local.filter(function(c){ return c && c.members && c.members.length; });
+  if (!mine.length) { toast("مفيش جمعيات على الجهاز"); return; }
+  var res = await serverCall("circle_import", { docs: mine, meId: S.meId });
+  await remoteLoad();
+  route();
+  toast("اترفعت " + (res.imported || 0) + " جمعية لحسابك");
+}
+
+/* ============================ شاشات الحساب والدعوة ============================ */
+function viewAuth(){
+  var isUp = AUTHMODE === "up";
+  var html = '<div class="wrap">' + demoBar();
+  html += '<div class="hero" style="padding-top:26px"><div class="mark"><span>جمعية تك</span></div>' +
+    '<div class="tiny muted" style="text-align:center;margin-top:6px">دفتر الجمعية — بياناتك على حسابك</div></div>';
+  html += '<div class="card">' +
+    '<div class="seg" style="margin-bottom:14px">' +
+    '<button class="' + (isUp ? "" : "on") + '" data-act="auth-mode" data-v="in">دخول</button>' +
+    '<button class="' + (isUp ? "on" : "") + '" data-act="auth-mode" data-v="up">حساب جديد</button></div>' +
+    (AUTHERR ? '<div class="note warn" style="margin-bottom:12px">' + esc(AUTHERR) + "</div>" : "") +
+    '<div class="field"><label>الإيميل</label><input class="input ltr" id="auEmail" type="email" inputmode="email" autocomplete="email" placeholder="name@example.com"></div>' +
+    '<div class="field"><label>الباسورد</label><input class="input ltr" id="auPass" type="password" autocomplete="' + (isUp ? "new-password" : "current-password") + '" placeholder="٦ حروف على الأقل"></div>' +
+    (isUp ? '<div class="field"><label>اسمك</label><input class="input" id="auName" placeholder="الاسم اللي هيظهر للأعضاء"></div>' +
+      '<div class="field"><label>رقم الموبايل</label><input class="input ltr" id="auPhone" inputmode="tel" placeholder="01xxxxxxxxx"></div>' +
+      '<div class="field"><label>عنوان انستاباي</label><input class="input ltr" id="auIpa" placeholder="name@instapay"></div>' : "") +
+    '<button class="btn gold" data-act="auth-do">' + (isUp ? "اعمل الحساب" : "دخول") + "</button>" +
+    '<div class="tiny muted" style="margin-top:12px;text-align:center">الجمعيات بتتزامن بينك وبين الأعضاء على حسابك.</div>' +
+    "</div>";
+  html += '<div class="card soft"><div class="row" style="border:0;padding:0"><div class="grow"><div class="name">عايز تجرب الأول؟</div>' +
+    '<div class="sub2">جمعية وهمية على الجهاز من غير حساب.</div></div>' +
+    '<button class="btn light sm" data-act="enter-demo">تجربة</button></div></div>';
+  return html + "</div>";
+}
+
+function viewInviteJoin(token){
+  var html = '<div class="wrap">' + demoBar();
+  html += backBar("دعوة لجمعية", SESSION ? "#/home" : "#/auth");
+  html += '<div id="invBox" class="card"><div class="sub2">بنحمّل الدعوة…</div></div>';
+  return html + "</div>";
+}
+async function fillInviteBox(token){
+  var box = document.getElementById("invBox");
+  if (!box) return;
+  var info = null;
+  try { info = await serverCall("invite_preview", { token: token }); } catch (e) { info = null; }
+  if (!info || info.error) {
+    box.innerHTML = '<div class="empty">الدعوة مش صالحة أو اتقفلت. اطلب من الأمين يبعتهالك تاني.</div>';
+    return;
+  }
+  var html = '<div class="card green"><div class="eyebrow">اتدعيت لجمعية</div>' +
+    '<h2 style="color:#fff;font-size:22px;margin:6px 0 4px">' + esc(info.name) + "</h2>" +
+    '<div class="tiny" style="color:#D6E7E0">القسط ' + money(info.installment) + " جنيه في الشهر · " + membersWord(info.members) +
+    " · كل واحد بيقبض " + money(info.payout) + " جنيه في دوره</div>" +
+    (info.adminName ? '<div class="tiny" style="color:#D6E7E0;margin-top:6px">الأمين: ' + esc(info.adminName) + "</div>" : "") + "</div>";
+  html += '<div class="card"><h2 style="margin-bottom:10px">بياناتك</h2>' +
+    (AUTHERR ? '<div class="note warn" style="margin-bottom:12px">' + esc(AUTHERR) + "</div>" : "") +
+    (!SESSION ? '<div class="field"><label>الإيميل</label><input class="input ltr" id="jiEmail" type="email" inputmode="email" placeholder="name@example.com"></div>' +
+      '<div class="field"><label>الباسورد</label><input class="input ltr" id="jiPass" type="password" placeholder="٦ حروف على الأقل — للدخول بعد كده"></div>' : "") +
+    '<div class="field"><label>اسمك</label><input class="input" id="jiName" value="' + esc((S.profile && S.profile.name) || "") + '" maxlength="40"></div>' +
+    '<div class="field"><label>رقم الموبايل</label><input class="input ltr" id="jiPhone" inputmode="tel" value="' + esc((S.profile && S.profile.phone) || "") + '" placeholder="01xxxxxxxxx"></div>' +
+    '<div class="field"><label>عنوان انستاباي</label><input class="input ltr" id="jiIpa" value="' + esc((S.profile && S.profile.instapay) || "") + '" placeholder="name@instapay"></div>' +
+    '<button class="btn gold" data-act="invite-join" data-token="' + esc(token) + '">' + (SESSION ? "ابعت طلب الانضمام" : "اعمل حساب وانضم") + "</button></div>";
+  html += '<div class="note info">الأمين بيوافق على طلبك، وبعدها الجمعية بتظهرلك على حسابك وبتتزامن معاه.</div>';
+  var wrap = document.createElement("div");
+  wrap.id = "invBox";
+  wrap.innerHTML = html;
+  box.parentNode.replaceChild(wrap, box);
+}
+
+/* ============================ ربط الحركات بالسيرفر ============================ */
+var PUSH_MAP = {
+  "confirm": function(d){ return ["payment_confirm", { paymentId: d.pid }]; },
+  "confirm-admin": function(d){ return ["payment_confirm", { paymentId: d.pid }]; },
+  "reject-yes": function(d){ return ["payment_reject", { paymentId: d.pid }]; },
+  "partial-yes": function(d, v){ return ["payment_confirm", { paymentId: d.pid, amount: parseAmount(v("partAmt")) }]; },
+  "reverse-yes": function(d){ return ["payment_reverse", { paymentId: d.pid, why: "الأمين رجّعها" }]; },
+  "remind": function(d){ return ["member_remind", { mid: d.mid }]; },
+  "record-pay-yes": function(d, v){ return ["payment_record", { mid: d.mid, installmentId: d.ins, amount: parseAmount(v("rpAmt")), method: v("rpMethod") === "cash" ? "cash" : "transfer", reference: v("rpRef") }]; },
+  "add-member-yes": function(d, v){ return ["member_add", { name: v("amName"), phone: v("amPhone"), instapay: v("amIpa") }]; },
+  "approve-join": function(d){ return ["join_approve", { jid: d.jid }]; },
+  "reject-join": function(d){ return ["join_reject", { jid: d.jid }]; },
+  "draw-next": function(){ return ["draw_next", {}]; },
+  "start-circle": function(){ return ["circle_start", { confirmed: false }]; },
+  "start-yes": function(){ return ["circle_start", { confirmed: true }]; },
+  "close-circle": function(){ return ["circle_close", {}]; },
+  "reopen": function(){ return ["circle_reopen", {}]; },
+  "order-yes": function(d, v){ return ["order_request", { from: Number(v("ordFrom")), to: Number(v("ordTo")) }]; },
+  "approve-order": function(d){ return ["order_approve", { rid: d.rid }]; },
+  "exit-yes": function(d, v){ return ["exit_request", { mid: S.meId, reason: v("exitReason") }]; },
+  "replace-do": function(d, v){ return ["exit_resolve", { xid: d.xid, opt: "replace", name: v("rpName2"), phone: v("rpPhone2"), instapay: v("rpIpa2") }]; },
+  "resolve-exit-yes": function(d){ return ["exit_resolve", { xid: d.xid, opt: d.opt }]; },
+  "accept-agree": function(){ return ["agreement_accept", {}]; },
+  "save-clause": function(d, v){ return ["agreement_clause", { clause: v("agreeClause") || "" }]; },
+  "appoint-yes": function(d){ return ["admin_appoint", { mid: d.mid }]; },
+  "unappoint-yes": function(d){ return ["admin_unappoint", { mid: d.mid }]; },
+  "claim": function(d, v){ return ["payment_claim", { installmentId: d.ins || d.iid, amount: parseAmount(v("claimAmt")), method: v("claimMethod") === "cash" ? "cash" : "transfer", reference: v("claimRef"), note: v("claimNote") }]; }
+};
+function sheetValues(){
+  var vals = {};
+  var nodes = document.querySelectorAll("#sheet input, #sheet select, #sheet textarea");
+  for (var i = 0; i < nodes.length; i++) { if (nodes[i].id) vals[nodes[i].id] = nodes[i].value; }
+  return vals;
+}
+function afterAct(act, d, c, vals){
+  if (MODE !== "real" || !SESSION) return;
+  var fn = PUSH_MAP[act];
+  if (!fn) return;
+  if (!c || !c.id) return;
+  var row = fn(d, function(id){ return (vals || {})[id] !== undefined ? vals[id] : ((document.getElementById(id) || {}).value || ""); });
+  if (!row) return;
+  push(c.id, row[0], row[1]);
+}
+
+/* ============================ أزرار الحساب والدعوة ============================ */
+function val(id){ var el = document.getElementById(id); return el ? String(el.value || "") : ""; }
+function busy(el, on){ if (el) { el.disabled = !!on; el.style.opacity = on ? "0.6" : ""; } }
+
+/* قيم الشيت بتتقرأ قبل ما أي معالجة تقفله */
+document.addEventListener("click", function(ev){
+  var sheet = document.getElementById("sheet");
+  if (sheet && sheet.innerHTML) window.__SHEETVALS = sheetValues();
+}, true);
+
+document.addEventListener("click", function(ev){
+  var el = ev.target.closest ? ev.target.closest("[data-act]") : null;
+  if (!el) return;
+  var act = el.getAttribute("data-act");
+
+  if (act === "auth-mode") { AUTHMODE = el.getAttribute("data-v") === "up" ? "up" : "in"; AUTHERR = ""; route(); return; }
+
+  if (act === "auth-do") {
+    var email = val("auEmail").trim(), pass = val("auPass");
+    if (!email || email.indexOf("@") < 1) { AUTHERR = "اكتب إيميل صحيح"; route(); return; }
+    if (pass.length < 6) { AUTHERR = "الباسورد ٦ حروف على الأقل"; route(); return; }
+    AUTHERR = ""; busy(el, true);
+    var isUp = AUTHMODE === "up";
+    var prof = { name: val("auName").trim(), phone: val("auPhone").trim(), instapay: val("auIpa").trim() };
+    (isUp ? authSignUp(email, pass) : authSignIn(email, pass))
+      .then(function(){
+        if (isUp && prof.name) return serverCall("profile_save", prof);
+      })
+      .then(function(){ return remoteLoad(); })
+      .then(function(){
+        busy(el, false);
+        location.hash = "#/home"; route();
+        if (!S.circles.length) toast("أهلاً — ابدأ أول جمعية");
+      })
+      .catch(function(err){
+        busy(el, false);
+        AUTHERR = (err && err.message) || "حصلت مشكلة في الدخول";
+        route();
+      });
+    return;
+  }
+
+  if (act === "auth-signout") {
+    authSignOut().then(function(){
+      S.circles = []; S.profile = { name: "", phone: "", instapay: "" }; S.meId = null; save();
+      location.hash = "#/auth"; route();
+    });
+    return;
+  }
+
+  if (act === "migrate-local") {
+    busy(el, true);
+    migrateLocalCircles().then(function(){ busy(el, false); }).catch(function(err){ busy(el, false); toast((err && err.message) || "الرفع ماحصلش"); });
+    return;
+  }
+
+  if (act === "invite-join") {
+    var token = el.getAttribute("data-token");
+    var jn = val("jiName").trim(), jp = val("jiPhone").trim(), jip = val("jiIpa").trim();
+    if (!jn || !jp || !jip) { AUTHERR = "لازم الاسم والرقم وعنوان انستاباي"; fillInviteBox(token); return; }
+    busy(el, true); AUTHERR = "";
+    var need = !SESSION;
+    var em = val("jiEmail").trim(), pw = val("jiPass");
+    var go = function(){ return Promise.resolve(); };
+    if (need) {
+      if (!em || em.indexOf("@") < 1 || pw.length < 6) { AUTHERR = "اكتب إيميل وباسورد ٦ حروف على الأقل"; busy(el, false); fillInviteBox(token); return; }
+      go = function(){ return authSignUp(em, pw).catch(function(){ return authSignIn(em, pw); }); };
+    }
+    go()
+      .then(function(){ return serverCall("profile_save", { name: jn, phone: jp, instapay: jip }); })
+      .then(function(){ return serverCall("invite_join", { token: token, name: jn, phone: jp, instapay: jip }); })
+      .then(function(res){
+        busy(el, false);
+        if (res && res.already) { return remoteLoad().then(function(){ location.hash = "#/home"; route(); toast("إنت عضو في الجمعية دي خلاص"); }); }
+        var box = document.getElementById("invBox");
+        if (box) box.outerHTML = '<div class="card green"><div class="eyebrow">تم</div>' +
+          '<h2 style="color:#fff;font-size:20px;margin:6px 0">طلبك وصل لـ ' + esc((res && res.circleName) || "الأمين") + "</h2>" +
+          '<div class="tiny" style="color:#D6E7E0">أول ما الأمين يوافق، الجمعية هتظهرلك هنا على حسابك.</div></div>' +
+          '<a class="btn light" style="margin-top:12px;display:block;text-align:center" href="#/home">تمام</a>';
+      })
+      .catch(function(err){ busy(el, false); AUTHERR = (err && err.message) || "الطلب مابعتناش"; fillInviteBox(token); });
+    return;
+  }
+
+  if (PUSH_MAP[act]) {
+    var dd = el.dataset || {};
+    var cc = dd.id ? circleById(dd.id) : (S.circles[0] || null);
+    afterAct(act, dd, cc, window.__SHEETVALS || {});
+  }
+});
+
 /* ============================ البداية ============================ */
 window.addEventListener("beforeinstallprompt", function(e){
   e.preventDefault();
@@ -3348,10 +4058,29 @@ var savedMode = "real";
 try { savedMode = localStorage.getItem(APP.modeKey) === "demo" ? "demo" : "real"; } catch (e) {}
 loadStore(savedMode);
 S.payMethod = S.payMethod || "transfer";
-if (!location.hash) location.hash = S.circles.length || S.profile.name ? "#/home" : "#/start";
+sessLoad();
 window.addEventListener("hashchange", route);
-try { generateReminders(); } catch (e) {}
-route();
+function bootRender(){
+  if (!location.hash || location.hash === "#/") {
+    if (MODE === "real" && supabaseReady() && !SESSION) location.hash = "#/auth";
+    else location.hash = S.circles.length || S.profile.name ? "#/home" : "#/start";
+  }
+  try { generateReminders(); } catch (e) {}
+  route();
+}
+if (MODE === "real" && supabaseReady() && SESSION) {
+  document.getElementById("app").innerHTML = '<div class="wrap"><div class="card"><div class="sub2">بنحمّل جمعياتك…</div></div></div>';
+  remoteLoad().then(function(){ bootRender(); }).catch(function(err){
+    REMOTE.offline = true;
+    if (err && /دخول/.test(String(err.message || ""))) { sessClear(); }
+    bootRender();
+    if (!SESSION) location.hash = "#/auth";
+    route();
+    toast("مش قادر أوصل للسيرفر — بتشوف آخر نسخة على الجهاز");
+  });
+} else {
+  bootRender();
+}
 
 if ("serviceWorker" in navigator && location.protocol.indexOf("http") === 0) {
   window.addEventListener("load", function(){

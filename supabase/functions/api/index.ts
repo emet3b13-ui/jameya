@@ -1,0 +1,283 @@
+// جمعية تك — دالة السيرفر
+// كل تغيير في الجمعية بيمر من هنا: بنتأكد مين اللي بيسأل ودوره إيه،
+// وبعدين بنشغّل نفس محرك الأفعال اللي في المتصفح على نسخة الجمعية في قاعدة البيانات.
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.4";
+import { ENGINE } from "./engine.mjs";
+
+const CORS = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+  "Access-Control-Allow-Methods": "POST, OPTIONS",
+};
+const json = (body: unknown, status = 200) =>
+  new Response(JSON.stringify(body), { status, headers: { ...CORS, "Content-Type": "application/json" } });
+
+const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
+const ANON = Deno.env.get("SUPABASE_ANON_KEY")!;
+const SERVICE = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+
+const admin = createClient(SUPABASE_URL, SERVICE, { auth: { persistSession: false } });
+
+function code6() {
+  const a = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+  let s = "";
+  for (let i = 0; i < 6; i++) s += a[Math.floor(Math.random() * a.length)];
+  return s;
+}
+function token24() {
+  const b = new Uint8Array(18);
+  crypto.getRandomValues(b);
+  return Array.from(b).map((x) => x.toString(16).padStart(2, "0")).join("");
+}
+
+async function currentUser(req: Request) {
+  const auth = req.headers.get("Authorization") || "";
+  if (!auth.startsWith("Bearer ")) return null;
+  const client = createClient(SUPABASE_URL, ANON, {
+    global: { headers: { Authorization: auth } },
+    auth: { persistSession: false },
+  });
+  const { data, error } = await client.auth.getUser();
+  if (error || !data?.user) return null;
+  return data.user;
+}
+
+async function getProfile(userId: string) {
+  const { data } = await admin.from("profiles").select("name,phone,instapay").eq("id", userId).maybeSingle();
+  return data || { name: "", phone: "", instapay: "" };
+}
+
+async function myMemberId(circleId: string, userId: string) {
+  const { data } = await admin
+    .from("circle_members")
+    .select("member_id")
+    .eq("circle_id", circleId)
+    .eq("user_id", userId)
+    .maybeSingle();
+  return data?.member_id || null;
+}
+
+async function loadCircle(circleId: string) {
+  const { data } = await admin.from("circles").select("id,owner_id,doc,version,status,name").eq("id", circleId).maybeSingle();
+  return data;
+}
+
+async function ensureInvite(circleId: string, userId: string) {
+  const { data } = await admin.from("invites").select("token").eq("circle_id", circleId).eq("revoked", false).limit(1);
+  if (data && data.length) return data[0].token as string;
+  const token = token24();
+  await admin.from("invites").insert({ circle_id: circleId, token, created_by: userId });
+  return token;
+}
+
+Deno.serve(async (req) => {
+  if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
+  if (req.method !== "POST") return json({ error: "POST only" }, 405);
+
+  let body: any;
+  try { body = await req.json(); } catch { return json({ error: "JSON مش مقروء" }, 400); }
+  const action = String(body.action || "");
+  const user = await currentUser(req);
+
+  // ---------- معاينة دعوة (من غير تسجيل دخول) ----------
+  if (action === "invite_preview") {
+    const token = String(body.token || "");
+    const { data: inv } = await admin.from("invites").select("circle_id,revoked").eq("token", token).maybeSingle();
+    if (!inv || inv.revoked) return json({ error: "الدعوة مش صالحة" }, 404);
+    const c = await loadCircle(inv.circle_id);
+    if (!c) return json({ error: "الجمعية مش موجودة" }, 404);
+    const doc = c.doc as any;
+    const adminName = (doc.members || []).find((m: any) => m.id === doc.adminId)?.name || "";
+    const active = (doc.members || []).filter((m: any) => m.status !== "left").length;
+    return json({
+      ok: true, circleId: c.id, name: doc.name, installment: doc.installment,
+      members: active, payout: (Number(doc.installment) || 0) * Math.max(active - 1, 0),
+      adminName, status: doc.status,
+    });
+  }
+
+  if (!user) return json({ error: "لازم تسجل دخول الأول" }, 401);
+
+  // ---------- حفظ البروفايل ----------
+  if (action === "profile_save") {
+    const row = {
+      id: user.id,
+      name: String(body.name || "").slice(0, 60),
+      phone: String(body.phone || "").slice(0, 24),
+      instapay: String(body.instapay || "").slice(0, 60),
+    };
+    const { error } = await admin.from("profiles").upsert(row);
+    if (error) return json({ error: "البروفايل ماتحفظش" }, 500);
+    return json({ ok: true, profile: row });
+  }
+
+  // ---------- كل البيانات بتاعتي ----------
+  if (action === "my_state") {
+    const profile = await getProfile(user.id);
+    const { data: mem } = await admin.from("circle_members").select("circle_id,member_id,role").eq("user_id", user.id);
+    const ids = (mem || []).map((m: any) => m.circle_id);
+    let circles: any[] = [];
+    if (ids.length) {
+      const { data: rows } = await admin.from("circles").select("id,doc,version,status,name,owner_id").in("id", ids);
+      circles = (rows || []).map((r: any) => ({
+        id: r.id, doc: r.doc, version: r.version, status: r.status,
+        memberId: (mem || []).find((m: any) => m.circle_id === r.id)?.member_id || null,
+        owner: r.owner_id === user.id,
+      }));
+    }
+    const { data: reqs } = await admin.from("join_requests").select("id,circle_id,status,name").eq("user_id", user.id).eq("status", "pending");
+    return json({ ok: true, profile, circles, myRequests: reqs || [] });
+  }
+
+  // ---------- إنشاء جمعية ----------
+  if (action === "circle_create") {
+    const profile = await getProfile(user.id);
+    const meMember = {
+      id: "mem-" + crypto.randomUUID().slice(0, 8),
+      name: profile.name || String(body.name || "").slice(0, 60) || "أنا",
+      phone: profile.phone || "", instapay: profile.instapay || "",
+      kind: (profile.instapay || "").includes("@") ? "ipa" : "phone",
+      role: "admin", position: 1, status: "active", lateness: 0, credit: 0,
+      joinedAt: new Date().toISOString().slice(0, 10), userId: user.id,
+    };
+    const circleId = crypto.randomUUID();
+    const doc = ENGINE.newCircleDoc(meMember, {
+      id: circleId,
+      name: String(body.name || "").slice(0, 60) || "جمعية جديدة",
+      installment: Number(body.installment) || 0,
+      membersCount: Number(body.membersCount) || 3,
+      dueDay: Number(body.dueDay) || 25,
+      orderMode: body.orderMode === "draw" ? "draw" : "manual",
+      inviteCode: code6(),
+    });
+    const { error } = await admin.from("circles").insert({
+      id: circleId, owner_id: user.id, name: doc.name, installment: doc.installment,
+      due_day: doc.dueDay, status: doc.status, invite_code: doc.inviteCode, doc, version: 1,
+    });
+    if (error) return json({ error: "الجمعية ماتعملتش" }, 500);
+    await admin.from("circle_members").insert({ circle_id: circleId, member_id: meMember.id, user_id: user.id, role: "owner" });
+    const token = await ensureInvite(circleId, user.id);
+    return json({ ok: true, circleId, doc, memberId: meMember.id, inviteToken: token, version: 1 });
+  }
+
+  // ---------- استيراد جمعيات الجهاز ----------
+  if (action === "circle_import") {
+    const docs = Array.isArray(body.docs) ? body.docs : [];
+    const meId = String(body.meId || "");
+    const out: any[] = [];
+    for (const raw of docs.slice(0, 50)) {
+      if (!raw || !Array.isArray(raw.members) || !raw.members.length) continue;
+      const circleId = crypto.randomUUID();
+      const doc = JSON.parse(JSON.stringify(raw));
+      doc.id = circleId;
+      try { ENGINE.migrateCircle(doc); } catch { /* تجاهل */ }
+      if (!doc.adminId) doc.adminId = meId || doc.members[0].id;
+      const myId = meId && doc.members.some((m: any) => m.id === meId) ? meId : doc.adminId;
+      doc.inviteCode = code6();
+      const { error } = await admin.from("circles").insert({
+        id: circleId, owner_id: user.id, name: doc.name || "جمعية", installment: Number(doc.installment) || 0,
+        due_day: Number(doc.dueDay) || 25, status: doc.status || "draft", invite_code: doc.inviteCode, doc, version: 1,
+      });
+      if (error) continue;
+      await admin.from("circle_members").insert({ circle_id: circleId, member_id: myId, user_id: user.id, role: doc.adminId === myId ? "owner" : "member" });
+      await ensureInvite(circleId, user.id);
+      out.push({ localId: raw.id, circleId });
+    }
+    return json({ ok: true, imported: out.length, map: out });
+  }
+
+  // ---------- دعوة: انضمام ----------
+  if (action === "invite_join") {
+    const token = String(body.token || "");
+    const { data: inv } = await admin.from("invites").select("id,circle_id,revoked").eq("token", token).maybeSingle();
+    if (!inv || inv.revoked) return json({ error: "الدعوة مش صالحة" }, 404);
+    const c = await loadCircle(inv.circle_id);
+    if (!c) return json({ error: "الجمعية مش موجودة" }, 404);
+    const existing = await myMemberId(c.id, user.id);
+    if (existing) return json({ ok: true, already: true, circleId: c.id });
+
+    const { data: pending } = await admin.from("join_requests").select("id").eq("circle_id", c.id).eq("user_id", user.id).eq("status", "pending").maybeSingle();
+    if (pending) return json({ ok: true, pending: true, circleId: c.id, circleName: c.doc?.name });
+
+    const name = String(body.name || "").slice(0, 40);
+    const phone = String(body.phone || "").slice(0, 24);
+    const instapay = String(body.instapay || "").slice(0, 60);
+    if (!name || !phone || !instapay) return json({ error: "لازم الاسم والرقم وعنوان انستاباي" }, 400);
+
+    const { data: jr, error } = await admin.from("join_requests").insert({ circle_id: c.id, user_id: user.id, name, phone, instapay }).select("id").single();
+    if (error) return json({ error: "الطلب ماتسجّلش" }, 500);
+
+    // نظهر الطلب للأمين جوه الجمعية نفسها
+    const doc = c.doc as any;
+    doc.joinRequests = doc.joinRequests || [];
+    doc.joinRequests.push({ id: jr.id, name, phone, instapay, at: new Date().toISOString(), userId: user.id, status: "pending" });
+    await admin.from("circles").update({ doc, version: (c.version || 1) + 1, updated_at: new Date().toISOString() }).eq("id", c.id);
+    await admin.from("invites").update({ uses: (inv as any).uses ? (inv as any).uses + 1 : 1 }).eq("id", inv.id);
+    return json({ ok: true, pending: true, circleId: c.id, circleName: doc.name, requestId: jr.id });
+  }
+
+  // ---------- دعوة: توليد/تجديد ----------
+  if (action === "invite_create") {
+    const circleId = String(body.circleId || "");
+    const mid = await myMemberId(circleId, user.id);
+    if (!mid) return json({ error: "إنت مش عضو" }, 403);
+    const c = await loadCircle(circleId);
+    if (!c) return json({ error: "الجمعية مش موجودة" }, 404);
+    const state = { meId: mid, profile: {}, circles: [c.doc] };
+    const perms = ENGINE.permsOf(c.doc, mid);
+    if (!perms.members && c.owner_id !== user.id) return json({ error: "مش من حقك تدعو" }, 403);
+    if (body.rotate) await admin.from("invites").update({ revoked: true }).eq("circle_id", circleId).eq("revoked", false);
+    const token = await ensureInvite(circleId, user.id);
+    return json({ ok: true, token });
+  }
+
+  // ---------- أي حركة جوه الجمعية ----------
+  if (action === "circle_action") {
+    const circleId = String(body.circleId || "");
+    const opId = String(body.opId || "");
+    const act = String(body.act || "");
+    const payload = body.payload || {};
+    if (!circleId || !act) return json({ error: "طلب ناقص" }, 400);
+
+    const mid = await myMemberId(circleId, user.id);
+    if (!mid) return json({ error: "إنت مش عضو في الجمعية دي" }, 403);
+
+    if (opId) {
+      const { error: dupErr } = await admin.from("ops").insert({ circle_id: circleId, op_id: opId, actor: user.id });
+      if (dupErr) {
+        const c0 = await loadCircle(circleId);
+        return json({ ok: true, duplicate: true, doc: c0?.doc, version: c0?.version });
+      }
+    }
+
+    for (let attempt = 0; attempt < 3; attempt++) {
+      const c = await loadCircle(circleId);
+      if (!c) return json({ error: "الجمعية مش موجودة" }, 404);
+      const state = { meId: mid, profile: {}, circles: [c.doc] };
+      const res: any = ENGINE.apply(state, mid, circleId, act, payload);
+      if (res.error) return json({ error: res.error });
+      const doc = res.circle || c.doc;
+      const { data: updated, error } = await admin
+        .from("circles")
+        .update({ doc, version: (c.version || 1) + 1, name: doc.name, status: doc.status, updated_at: new Date().toISOString() })
+        .eq("id", circleId)
+        .eq("version", c.version || 1)
+        .select("version");
+      if (error) return json({ error: "التغيير ماتحفظش" }, 500);
+      if (!updated || !updated.length) continue; // حد تاني عدّل في نفس اللحظة — نجرب تاني على النسخة الجديدة
+
+      if (act === "join_approve" && res.userId) {
+        const { data: jr } = await admin.from("join_requests").select("id").eq("id", payload.jid).maybeSingle();
+        await admin.from("circle_members").insert({ circle_id: circleId, member_id: res.memberId, user_id: res.userId, role: "member" });
+        if (jr) await admin.from("join_requests").update({ status: "approved" }).eq("id", jr.id);
+      }
+      if (act === "join_reject") {
+        await admin.from("join_requests").update({ status: "rejected" }).eq("id", payload.jid);
+      }
+      return json({ ok: true, doc, version: (c.version || 1) + 1, result: res.result ?? null });
+    }
+    return json({ error: "النت فضل يتغير — جرب تاني" }, 409);
+  }
+
+  return json({ error: "أمر مش معروف: " + action }, 400);
+});

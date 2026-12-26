@@ -42,6 +42,29 @@ async function currentUser(req: Request) {
   return data.user;
 }
 
+async function loadSettings() {
+  const { data } = await admin.from("app_settings").select("admin_email,features,role_perms").eq("id", 1).maybeSingle();
+  return {
+    adminEmail: String(data?.admin_email || "").toLowerCase(),
+    features: (data?.features as any) || {},
+    rolePerms: (data?.role_perms as any) || {},
+  };
+}
+/* أدمن التطبيق: بيتسجل أول مرة بيدخل، والمقارنة بين إيميل الحساب المسجل
+   والإيميل اللي في جدول الإعدادات — الجدولين مقفولين على المتصفح تمامًا. */
+async function ensureAppAdmin(user: any) {
+  const settings = await loadSettings();
+  const email = String(user?.email || "").toLowerCase();
+  if (!settings.adminEmail || email !== settings.adminEmail) return false;
+  const { data } = await admin.from("app_admins").select("user_id").eq("user_id", user.id).maybeSingle();
+  if (!data) await admin.from("app_admins").insert({ user_id: user.id, email });
+  return true;
+}
+async function isAppAdmin(userId: string) {
+  const { data } = await admin.from("app_admins").select("user_id").eq("user_id", userId).maybeSingle();
+  return !!data;
+}
+
 async function getProfile(userId: string) {
   const { data } = await admin.from("profiles").select("name,phone,instapay").eq("id", userId).maybeSingle();
   return data || { name: "", phone: "", instapay: "" };
@@ -113,6 +136,8 @@ Deno.serve(async (req) => {
 
   // ---------- كل البيانات بتاعتي ----------
   if (action === "my_state") {
+    const appAdmin = await ensureAppAdmin(user);
+    const settings = await loadSettings();
     const profile = await getProfile(user.id);
     const { data: mem } = await admin.from("circle_members").select("circle_id,member_id,role").eq("user_id", user.id);
     const ids = (mem || []).map((m: any) => m.circle_id);
@@ -132,11 +157,15 @@ Deno.serve(async (req) => {
       }
     }
     const { data: reqs } = await admin.from("join_requests").select("id,circle_id,status,name").eq("user_id", user.id).eq("status", "pending");
-    return json({ ok: true, profile, circles, myRequests: reqs || [] });
+    return json({ ok: true, profile, circles, myRequests: reqs || [], app: {
+      admin: appAdmin, features: settings.features, rolePerms: settings.rolePerms,
+    } });
   }
 
   // ---------- إنشاء جمعية ----------
   if (action === "circle_create") {
+    const settings0 = await loadSettings();
+    if (settings0.features && settings0.features.create_circle === false) return json({ error: "إنشاء الجمعيات مقفول من إدارة التطبيق" }, 403);
     const profile = await getProfile(user.id);
     const meMember = {
       id: "mem-" + String(user.id).replace(/-/g, "").slice(0, 10),
@@ -259,7 +288,8 @@ Deno.serve(async (req) => {
     for (let attempt = 0; attempt < 3; attempt++) {
       const c = await loadCircle(circleId);
       if (!c) return json({ error: "الجمعية مش موجودة" }, 404);
-      const state = { meId: mid, profile: {}, circles: [c.doc] };
+      const cfg = await loadSettings();
+      const state = { meId: mid, profile: {}, circles: [c.doc], features: cfg.features, rolePerms: cfg.rolePerms };
       const res: any = ENGINE.apply(state, mid, circleId, act, payload);
       if (res.error) return json({ error: res.error });
       const doc = res.circle || c.doc;
@@ -283,6 +313,50 @@ Deno.serve(async (req) => {
       return json({ ok: true, doc, version: (c.version || 1) + 1, result: res.result ?? null });
     }
     return json({ error: "النت فضل يتغير — جرب تاني" }, 409);
+  }
+
+  // ---------- إدارة التطبيق ----------
+  if (action === "admin_circles") {
+    if (!(await isAppAdmin(user.id))) return json({ error: "ده لأدمن التطبيق بس" }, 403);
+    const { data: rows } = await admin.from("circles").select("id,name,status,doc").order("created_at", { ascending: false }).limit(200);
+    const list = (rows || []).map((r: any) => ({
+      id: r.id, name: r.name, status: r.status,
+      members: ((r.doc?.members) || []).filter((m: any) => m.status !== "left").length,
+    }));
+    return json({ ok: true, circles: list });
+  }
+
+  if (action === "admin_settings_set") {
+    if (!(await isAppAdmin(user.id))) return json({ error: "ده لأدمن التطبيق بس" }, 403);
+    const cur = await loadSettings();
+    const features = body.features ? { ...cur.features, ...body.features } : cur.features;
+    const rolePerms = body.rolePerms ? { ...cur.rolePerms, ...body.rolePerms } : cur.rolePerms;
+    for (const k of Object.keys(features)) if (typeof features[k] !== "boolean") return json({ error: "قيمة غير صالحة: " + k }, 400);
+    const { error } = await admin.from("app_settings").update({ features, role_perms: rolePerms, updated_at: new Date().toISOString() }).eq("id", 1);
+    if (error) return json({ error: "الإعدادات ماتحفظتش" }, 500);
+    return json({ ok: true, features, rolePerms });
+  }
+
+  /* معاينة: بيرجّع نسخة الجمعية بعين عضو عادي، بمعرّف جمعية مؤقت مش موجود
+     في قاعدة البيانات خالص — فأي حركة تتبعت من وضع المعاينة بترجع «الجمعية مش موجودة». */
+  if (action === "admin_preview") {
+    if (!(await isAppAdmin(user.id))) return json({ error: "ده لأدمن التطبيق بس" }, 403);
+    const circleId = String(body.circleId || "");
+    const c = await loadCircle(circleId);
+    if (!c) return json({ error: "الجمعية مش موجودة" }, 404);
+    const doc = c.doc as any;
+    const wantAdmin = body.as === "admin";
+    const active = (doc.members || []).filter((m: any) => m.status !== "left");
+    let viewer = null;
+    if (wantAdmin) {
+      viewer = active.find((m: any) => (doc.admins || []).some((a: any) => a.mid === m.id)) || null;
+    }
+    if (!viewer) viewer = active.find((m: any) => !(doc.admins || []).some((a: any) => a.mid === m.id)) || active[0] || null;
+    if (!viewer) return json({ error: "الجمعية ملهاش أعضاء" }, 400);
+    const previewId = "pv-" + crypto.randomUUID();
+    const redacted = ENGINE.redactForRole(doc, viewer.id);
+    redacted.id = previewId;
+    return json({ ok: true, previewId, memberId: viewer.id, doc: redacted, name: doc.name });
   }
 
   return json({ error: "أمر مش معروف: " + action }, 400);

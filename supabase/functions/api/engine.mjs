@@ -6,7 +6,7 @@ var APP = {
   demoStore: "jameya.demo.v1",
   oldBackup: "jameya.v21.backup",
   modeKey: "jameya.mode",
-  version: 23
+  version: 24
 };
 
 /* ============================ أدوات ============================ */
@@ -1066,6 +1066,18 @@ var ENGINE_GUARD = {
   visibility_set: "visibility",
   circle_update: "owner"
 };
+/* خصائص التطبيق اللي إدارة التطبيق بتقفلها وتفتحها — بتتفحص على السيرفر */
+var ENGINE_FEATURE = {
+  draw_start: "draw", draw_next: "draw",
+  member_remind: "reminders",
+  exit_request: "exit_requests", exit_resolve: "exit_requests",
+  agreement_accept: "agreement", agreement_clause: "agreement",
+  member_add: "invite", join_approve: "invite", join_reject: "invite"
+};
+function engineRoleOf(c){
+  if (isOwner(c)) return "owner";
+  return adminEntry(c, S.meId) ? "admin" : "member";
+}
 function engineAllowed(c, gate){
   if (!gate) return true;
   if (gate === "owner") return isOwner(c);
@@ -1081,6 +1093,19 @@ function engineApply(state, actorMemberId, circleId, action, payload){
   if (!meIn(c)) return engineErr("إنت مش عضو في الجمعية دي");
   var gate = ENGINE_GUARD[action];
   if (!engineAllowed(c, gate)) return engineErr("مش من حقك تعمل ده");
+  // الخصائص اللي إدارة التطبيق بتقفلها
+  var feat = ENGINE_FEATURE[action];
+  if (feat && state && state.features && state.features[feat] === false) {
+    return engineErr("الخاصية دي مقفولة من إدارة التطبيق");
+  }
+  // سقف صلاحيات الدور اللي إدارة التطبيق حاطاه (المالك بره السقف في جمعيته)
+  if (state && state.rolePerms) {
+    var role = engineRoleOf(c);
+    if (role !== "owner" && gate && gate !== "member" && gate !== "owner") {
+      var ceil = state.rolePerms[role] || {};
+      if (ceil[gate] === false) return engineErr("الصلاحية دي مقفولة من إدارة التطبيق");
+    }
+  }
   var p = payload || {};
 
   switch (action) {
@@ -1299,6 +1324,28 @@ function newCircleDoc(meMember, cfg){
   c.audit.push({ id: uid("aud"), at: nowISO(), actorId: meMember.id, action: "إنشاء جمعية", detail: c.name + " · " + money(c.installment) + " ج.م · " + c.membersCount + " أعضاء", ref: null });
   return c;
 }
+/* عرض الجمعية بعين دور معين: بتشيل اللي المفروض العضو مايشوفهوش */
+function redactForRole(doc, viewerId){
+  var d = JSON.parse(JSON.stringify(doc));
+  var admin = (d.adminId === viewerId) || ((d.admins || []).some(function(a){ return a.mid === viewerId; }));
+  if (admin) return d;
+  var v = Object.assign({}, VIS_DEFAULT, d.visibility || {});
+  (d.members || []).forEach(function(m, i){
+    if (!v.showNames) { m.name = "عضو " + (m.position || (i + 1)); }
+    if (!v.showPhones) m.phone = "";
+    if (!v.showInstapay) m.instapay = "";
+    if (!v.showLate) { m.lateness = 0; }
+  });
+  if (!v.showAmounts) {
+    (d.payments || []).forEach(function(p){ p.claimedAmount = 0; p.confirmedAmount = 0; });
+    (d.installments || []).forEach(function(i2){ i2.confirmedTotal = 0; });
+  }
+  if (!v.showMemberList) {
+    d.members = (d.members || []).filter(function(m){ return m.id === viewerId; });
+    d.admins = [];
+  }
+  return d;
+}
 
 /* ---- بيئة السيرفر: بدائل للدوال اللي بتلمس الشاشة أو الجهاز ---- */
 function save(){ return true; }
@@ -1321,6 +1368,8 @@ export const ENGINE = {
   activeMembers: activeMembers,
   memberById: memberById,
   agreementTerms: agreementTerms,
+  redactForRole: redactForRole,
+  ENGINE_FEATURE: ENGINE_FEATURE,
   APP: APP,
   VIS_DEFAULT: VIS_DEFAULT,
   PERM_DEFAULT: PERM_DEFAULT,

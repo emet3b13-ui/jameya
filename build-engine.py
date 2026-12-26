@@ -50,6 +50,8 @@ export const ENGINE = {
   activeMembers: activeMembers,
   memberById: memberById,
   agreementTerms: agreementTerms,
+  redactForRole: redactForRole,
+  ENGINE_FEATURE: ENGINE_FEATURE,
   APP: APP,
   VIS_DEFAULT: VIS_DEFAULT,
   PERM_DEFAULT: PERM_DEFAULT,

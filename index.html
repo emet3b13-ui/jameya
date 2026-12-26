@@ -255,7 +255,7 @@ var APP = {
   demoStore: "jameya.demo.v1",
   oldBackup: "jameya.v21.backup",
   modeKey: "jameya.mode",
-  version: 23
+  version: 24
 };
 
 /* ============================ أدوات ============================ */
@@ -1400,6 +1400,18 @@ var ENGINE_GUARD = {
   visibility_set: "visibility",
   circle_update: "owner"
 };
+/* خصائص التطبيق اللي إدارة التطبيق بتقفلها وتفتحها — بتتفحص على السيرفر */
+var ENGINE_FEATURE = {
+  draw_start: "draw", draw_next: "draw",
+  member_remind: "reminders",
+  exit_request: "exit_requests", exit_resolve: "exit_requests",
+  agreement_accept: "agreement", agreement_clause: "agreement",
+  member_add: "invite", join_approve: "invite", join_reject: "invite"
+};
+function engineRoleOf(c){
+  if (isOwner(c)) return "owner";
+  return adminEntry(c, S.meId) ? "admin" : "member";
+}
 function engineAllowed(c, gate){
   if (!gate) return true;
   if (gate === "owner") return isOwner(c);
@@ -1415,6 +1427,19 @@ function engineApply(state, actorMemberId, circleId, action, payload){
   if (!meIn(c)) return engineErr("إنت مش عضو في الجمعية دي");
   var gate = ENGINE_GUARD[action];
   if (!engineAllowed(c, gate)) return engineErr("مش من حقك تعمل ده");
+  // الخصائص اللي إدارة التطبيق بتقفلها
+  var feat = ENGINE_FEATURE[action];
+  if (feat && state && state.features && state.features[feat] === false) {
+    return engineErr("الخاصية دي مقفولة من إدارة التطبيق");
+  }
+  // سقف صلاحيات الدور اللي إدارة التطبيق حاطاه (المالك بره السقف في جمعيته)
+  if (state && state.rolePerms) {
+    var role = engineRoleOf(c);
+    if (role !== "owner" && gate && gate !== "member" && gate !== "owner") {
+      var ceil = state.rolePerms[role] || {};
+      if (ceil[gate] === false) return engineErr("الصلاحية دي مقفولة من إدارة التطبيق");
+    }
+  }
   var p = payload || {};
 
   switch (action) {
@@ -1632,6 +1657,28 @@ function newCircleDoc(meMember, cfg){
   };
   c.audit.push({ id: uid("aud"), at: nowISO(), actorId: meMember.id, action: "إنشاء جمعية", detail: c.name + " · " + money(c.installment) + " ج.م · " + c.membersCount + " أعضاء", ref: null });
   return c;
+}
+/* عرض الجمعية بعين دور معين: بتشيل اللي المفروض العضو مايشوفهوش */
+function redactForRole(doc, viewerId){
+  var d = JSON.parse(JSON.stringify(doc));
+  var admin = (d.adminId === viewerId) || ((d.admins || []).some(function(a){ return a.mid === viewerId; }));
+  if (admin) return d;
+  var v = Object.assign({}, VIS_DEFAULT, d.visibility || {});
+  (d.members || []).forEach(function(m, i){
+    if (!v.showNames) { m.name = "عضو " + (m.position || (i + 1)); }
+    if (!v.showPhones) m.phone = "";
+    if (!v.showInstapay) m.instapay = "";
+    if (!v.showLate) { m.lateness = 0; }
+  });
+  if (!v.showAmounts) {
+    (d.payments || []).forEach(function(p){ p.claimedAmount = 0; p.confirmedAmount = 0; });
+    (d.installments || []).forEach(function(i2){ i2.confirmedTotal = 0; });
+  }
+  if (!v.showMemberList) {
+    d.members = (d.members || []).filter(function(m){ return m.id === viewerId; });
+    d.admins = [];
+  }
+  return d;
 }
 /*@@ENGINE-END@@*/
 function seedDemo(){
@@ -1905,7 +1952,7 @@ function viewStart(){
     '<svg width="200" height="200" viewBox="0 0 200 200" aria-hidden="true">' + dots + checks + "</svg>" +
     "<h1>جمعية تك</h1><p>جمعيتك في دفتر واحد: مين دفع، ومين عليه الدور. الفلوس بتروح من عضو لعضو على طول.</p></div>" +
     '<div class="sheetlike">' +
-    '<button class="btn gold" data-act="go-create">اعمل جمعية جديدة</button>' +
+    (featOn("create_circle") ? '<button class="btn gold" data-act="go-create">اعمل جمعية جديدة</button>' : "") +
     '<button class="btn light" data-act="go-join">وصلتني دعوة</button>' +
     '<button class="try" data-act="enter-demo">جرّب بجمعية وهمية الأول</button>' +
     "</div></div>";
@@ -2042,6 +2089,67 @@ function viewCircles(){
 }
 
 /* ============================ حسابي ============================ */
+function viewFeatureOff(msg){
+  return backBar("مقفول", "#/home") +
+    '<div class="card"><div class="name" style="margin-bottom:6px">' + esc(msg) + "</div>" +
+    '<div class="sub2">لو محتاجها، كلم إدارة التطبيق.</div></div>' + nav("");
+}
+
+var FEATURE_ROWS = [
+  ["create_circle", "إنشاء جمعيات جديدة", "لو قفلتها، محدش يقدر يعمل جمعية جديدة."],
+  ["invite", "الدعوات وإضافة الأعضاء", "الدعوة بلينك، إضافة عضو، والموافقة على طلبات الانضمام."],
+  ["draw", "القرعة", "سحب ترتيب الأدوار بالقرعة."],
+  ["reminders", "التذكيرات", "تذكير عضو بقسطه من جوه التطبيق."],
+  ["exit_requests", "طلبات الخروج", "طلب الخروج وتسويته."],
+  ["agreement", "الاتفاق", "نص الاتفاق وقبوله وتعديله."],
+  ["statements", "الكشوف وسجل الالتزام", "كشف العضو وسجل التزامه."],
+  ["whatsapp", "أزرار واتساب", "أزرار «ابعت على واتساب» في الشاشات."]
+];
+
+function viewAppAdmin(){
+  if (!S.app || !S.app.admin) return viewAccount();
+  if (!S.appCircles && !S.appCirclesLoading) {
+    S.appCirclesLoading = true;
+    serverCall("admin_circles", {}).then(function(r){
+      S.appCircles = (r && r.circles) || [];
+      S.appCirclesLoading = false;
+      route();
+    }).catch(function(){ S.appCirclesLoading = false; S.appCircles = []; route(); });
+  }
+  var html = backBar("إدارة التطبيق", "#/account");
+  html += '<div class="card green"><div class="eyebrow">أدمن التطبيق</div>' +
+    '<div class="tiny" style="color:#D6E7E0">إنت شايف كل حاجة وبتتحكم في خصائص التطبيق وصلاحيات الأدوار. التحكم ده بيتطبق على السيرفر، مش في الشاشة بس.</div></div>';
+
+  html += '<div class="section-title"><h2>خصائص التطبيق</h2></div><div class="card">' +
+    FEATURE_ROWS.map(function(r){
+      var on = featOn(r[0]);
+      return '<label class="sw"><input type="checkbox" data-act="app-feat" data-k="' + r[0] + '"' + (on ? " checked" : "") + ">" +
+        '<div class="t"><b>' + r[1] + "</b><span>" + r[2] + "</span></div></label>";
+    }).join("") + "</div>";
+
+  html += '<div class="section-title"><h2>سقف صلاحيات الأدوار</h2><span class="tiny muted">جوه كل جمعية</span></div>' +
+    '<div class="card"><div class="note info" style="margin-bottom:10px">المالك بيفضل له كل حاجة في جمعيته. اللي تحت ده سقف للأمين والعضو — الأمين في الجمعية يقدر يقلل منه، مش يزود عليه.</div>' +
+    [["member", "العضو العادي"], ["admin", "الأمين"]].map(function(role){
+      var rp = (S.app.rolePerms || {})[role[0]] || {};
+      return '<div class="sub2" style="margin:12px 0 6px;font-weight:700">' + role[1] + "</div>" +
+        PERM_ROWS.map(function(pr){
+          return '<label class="sw"><input type="checkbox" data-act="app-perm" data-role="' + role[0] + '" data-k="' + pr[0] + '"' + (rp[pr[0]] ? " checked" : "") + ">" +
+            '<div class="t"><b>' + pr[1] + "</b></div></label>";
+        }).join("");
+    }).join("") + "</div>";
+
+  html += '<div class="section-title"><h2>شوف التطبيق زي عضو</h2></div><div class="card">' +
+    '<div class="sub2" style="margin-bottom:10px">بيفتح نسخة للعرض بس: بتشوف الجمعية بعين عضو عادي، ومفيش أي تغيير بيوصل للسيرفر.</div>' +
+    (!S.appCircles ? '<div class="tiny muted">بنحمّل الجمعيات…</div>' :
+      (S.appCircles.length ? S.appCircles.map(function(c){
+        return '<div class="row"><div class="grow"><div class="name">' + esc(c.name) + "</div>" +
+          '<div class="sub2 num">' + membersWord(c.members || 0) + " · " + esc(c.status || "") + "</div></div>" +
+          '<button class="btn sm light" data-act="app-preview" data-id="' + c.id + '" data-as="member">زي عضو</button>' +
+          '<button class="btn sm light" data-act="app-preview" data-id="' + c.id + '" data-as="admin">زي أمين</button></div>';
+      }).join("") : '<div class="tiny muted">مفيش جمعيات على التطبيق لسه.</div>')) + "</div>";
+  return html + nav("");
+}
+
 function viewAccount(){
   var p = S.profile || { name: "", phone: "", instapay: "" };
   var html = topBar("حسابي");
@@ -2057,6 +2165,12 @@ function viewAccount(){
     '<div class="sub2" style="margin-bottom:12px">ده العنوان اللي الأعضاء بيحوّلوا عليه في شهرك. أي تغيير بيتسجل بتاريخه.</div>' +
     '<button class="btn" type="submit">احفظ بياناتك</button></form>';
 
+  if (S.app && S.app.admin) {
+    html += '<div class="card" style="border:1px solid var(--gold)"><div class="row" style="border:0;padding:0">' +
+      '<div class="av" style="background:var(--gold);color:#3A2C00">' + ic("user", 22) + "</div>" +
+      '<div class="grow"><div class="name">إدارة التطبيق</div><div class="sub2">خصائص التطبيق وصلاحيات الأدوار والمعاينة</div></div>' +
+      '<a class="btn sm" href="#/app-admin">افتح</a></div></div>';
+  }
   if (MODE === "real" && SESSION) {
     html += '<div class="card"><div class="row" style="border:0;padding:0"><div class="grow"><div class="name">حسابك على السيرفر</div>' +
       '<div class="sub2 num" dir="ltr">' + esc(SESSION.email || "") + "</div></div>" +
@@ -2561,7 +2675,7 @@ function viewMembers(circleId){
   if (admin) {
     html += '<div class="card"><h2 style="margin-bottom:10px">إدارة</h2>' +
       '<button class="btn light" data-act="add-member" data-id="' + c.id + '">+ عضو جديد</button>' +
-      '<button class="btn light" style="margin-top:10px" data-act="invite" data-id="' + c.id + '">دعوة على واتساب</button>' +
+      (featOn("invite") ? '<button class="btn light" style="margin-top:10px" data-act="invite" data-id="' + c.id + '">دعوة على واتساب</button>' : "") +
       ((c.joinRequests || []).length ? '<div class="hr"></div><div class="sub2">طلبات انضمام (' + c.joinRequests.length + ")</div>" +
         c.joinRequests.map(function(j){
           return '<div class="row"><div class="grow"><div class="name">' + esc(j.name) + "</div>" +
@@ -2988,11 +3102,14 @@ function route(){
   else if (view === "circles") html = viewCircles();
   else if (view === "account") html = viewAccount();
   else if (view === "auth") html = viewAuth();
+  else if (view === "app-admin") html = viewAppAdmin();
   else if (view === "i") html = viewInviteJoin(p[1]);
   else if (view === "notifications") html = viewNotifications();
   else if (view === "pay") html = viewPay(p[1], p[2] || p[1]);
   else if (view === "confirm") html = viewConfirm();
-  else if (view === "create") html = viewCreate();
+  else if (view === "create") html = featOn("create_circle") ? viewCreate() : viewFeatureOff("إنشاء الجمعيات مقفول من إدارة التطبيق");
+  else if (view === "invite" && !featOn("invite")) html = viewFeatureOff("الدعوات مقفولة من إدارة التطبيق");
+  else if (view === "draw" && !featOn("draw")) html = viewFeatureOff("القرعة مقفولة من إدارة التطبيق");
   else if (view === "draw") html = viewDraw(p[1]);
   else if (view === "circle") html = viewCircle(p[1]);
   else if (view === "members") html = viewMembers(p[1]);
@@ -3016,12 +3133,13 @@ function route(){
   if (isLanding) html = viewStart();
   document.getElementById("app").innerHTML = isLanding
     ? html
-    : '<div class="wrap">' + demoBar() + html + "</div>";
+    : '<div class="wrap">' + demoBar() + previewBar() + html + "</div>";
   window.scrollTo(0, 0);
   if (view === "i" && p[1] && typeof fillInviteBox === "function") {
     try { fillInviteBox(decodeURIComponent(p[1])); } catch (e) {}
   }
 }
+
 
 /* ============================ الأفعال ============================ */
 function memberOf(el){ return el.getAttribute("data-mid"); }
@@ -3634,6 +3752,31 @@ document.addEventListener("change", function(ev){
     }
     return;
   }
+  if (act === "app-feat") {
+    var fk = t.getAttribute("data-k");
+    var fv = !!t.checked;
+    var fobj = {};
+    fobj[fk] = fv;
+    if (S.app && S.app.features) S.app.features[fk] = fv;
+    serverCall("admin_settings_set", { features: fobj }).then(function(r){
+      if (r && r.features) S.app.features = r.features;
+      if (r && r.rolePerms) S.app.rolePerms = r.rolePerms;
+      route();
+    }).catch(function(err){ toast((err && err.message) || "الإعداد ماتحفظش"); route(); });
+    return;
+  }
+  if (act === "app-perm") {
+    var pr = t.getAttribute("data-role"), pk = t.getAttribute("data-k"), pv = !!t.checked;
+    var ro = {};
+    ro[pr] = {};
+    ro[pr][pk] = pv;
+    if (S.app && S.app.rolePerms && S.app.rolePerms[pr]) S.app.rolePerms[pr][pk] = pv;
+    serverCall("admin_settings_set", { rolePerms: ro }).then(function(r){
+      if (r && r.rolePerms) S.app.rolePerms = r.rolePerms;
+      route();
+    }).catch(function(err){ toast((err && err.message) || "الإعداد ماتحفظش"); route(); });
+    return;
+  }
   if (act === "perm-toggle" || act === "vis-toggle") {
     var cid0 = t.getAttribute("data-id");
     var cc0 = circleById(cid0);
@@ -3718,6 +3861,17 @@ var SESSION = null;
 var SESS_KEY = "jameya.session";
 var REMOTE = { offline: false, busy: 0 };
 var AUTHMODE = "in";
+var PREVIEW = null;          /* وضع «شوف التطبيق زي عضو» — للعرض بس */
+function featOn(k){
+  if (!S || !S.app || !S.app.features) return true;
+  return S.app.features[k] !== false;
+}
+function previewBar(){
+  if (!PREVIEW) return "";
+  return '<div class="demo" style="background:#FCEFCF;color:#5A4405">' + ic("eye" in ICONS ? "eye" : "info", 18) +
+    '<span class="grow">بتشوف التطبيق زي عضو' + (PREVIEW.name ? " · " + esc(PREVIEW.name) : "") + " — للعرض بس، مفيش أي تغيير بيتحفظ</span>" +
+    '<button class="btn sm light" data-act="preview-exit">اطلع</button></div>';
+}
 var AUTHERR = "";
 
 function supabaseReady(){ return !!(SUPA.url && SUPA.anon); }
@@ -3809,6 +3963,7 @@ async function remoteLoad(){
     if (row.inviteToken) { S.tokens = S.tokens || {}; S.tokens[row.id] = row.inviteToken; }
   });
   S.myRequests = st.myRequests || [];
+  if (st.app) S.app = st.app;
   S.owner = {};
   (st.circles || []).forEach(function(row){ S.owner[row.id] = !!row.owner; });
   save();
@@ -3825,6 +3980,7 @@ function applyServerDoc(doc){
 }
 var PUSHQ = Promise.resolve();
 function push(circleId, act, payload){
+  if (PREVIEW) return;                       /* المعاينة للعرض بس */
   if (MODE !== "real" || !SESSION || !supabaseReady()) return;
   var opId = "op-" + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
   REMOTE.busy++;
@@ -3971,6 +4127,7 @@ function sheetValues(){
   return vals;
 }
 function afterAct(act, d, c, vals){
+  if (PREVIEW) return;
   if (MODE !== "real" || !SESSION) return;
   var fn = PUSH_MAP[act];
   if (!fn) return;
@@ -4027,6 +4184,28 @@ document.addEventListener("click", function(ev){
       S.circles = []; S.profile = { name: "", phone: "", instapay: "" }; S.meId = null; save();
       location.hash = "#/auth"; route();
     });
+    return;
+  }
+
+  if (act === "app-preview") {
+    var pcid = el.getAttribute("data-id");
+    var asRole = el.getAttribute("data-as") === "admin" ? "admin" : "member";
+    busy(el, true);
+    serverCall("admin_preview", { circleId: pcid, as: asRole }).then(function(r){
+      busy(el, false);
+      if (!r || !r.doc) { toast("المعاينة ماحصلتش"); return; }
+      PREVIEW = { name: (asRole === "admin" ? "أمين" : "عضو") + " في " + (r.name || ""), circleId: pcid, as: asRole };
+      S.circles = [r.doc];
+      S.meId = r.memberId;
+      location.hash = "#/circle/" + r.previewId;
+      route();
+    }).catch(function(err){ busy(el, false); toast((err && err.message) || "المعاينة ماحصلتش"); });
+    return;
+  }
+
+  if (act === "preview-exit") {
+    PREVIEW = null;
+    remoteLoad().then(function(){ location.hash = "#/app-admin"; route(); }).catch(function(){ location.hash = "#/account"; route(); });
     return;
   }
 

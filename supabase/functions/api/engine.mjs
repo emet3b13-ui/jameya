@@ -472,7 +472,7 @@ function claimPayment(c, inst, opts){
   if (!amountOK(amount)) { toast("اكتب مبلغ صحيح بالجنيه: رقم صحيح أكبر من صفر (من غير كسور)"); return false; }
   if (amount > remaining) { toast("المبلغ أكبر من الباقي على القسط (" + money(remaining) + " ج.م)"); return false; }
   var reference = String(opts.reference || "").trim();
-  if (method === "transfer" && !reference && !opts.proof) { toast("لازم رقم العملية أو صورة الإيصال — واحد منهم يكفي"); return false; }
+  if (method === "transfer" && !reference && !opts.proof && !opts.proofPath) { toast("لازم رقم العملية أو صورة الإيصال — واحد منهم يكفي"); return false; }
   if (reference.length > 40) { toast("رقم العملية طويل — 40 حرف كحد أقصى"); return false; }
 
   var round = roundOf(c, inst.roundNo);

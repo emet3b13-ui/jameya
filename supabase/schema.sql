@@ -102,17 +102,18 @@ create policy profiles_self_write on public.profiles for insert with check (id =
 drop policy if exists profiles_self_update on public.profiles;
 create policy profiles_self_update on public.profiles for update using (id = auth.uid()) with check (id = auth.uid());
 
+-- v25: القراءة المباشرة للمالك بس. الأعضاء بياخدوا بياناتهم من الدالة بعد الحجب،
+-- عشان إعدادات الخصوصية (أرقام، عناوين، مبالغ) تتحقق على السيرفر مش في الشاشة.
 drop policy if exists circles_read on public.circles;
-create policy circles_read on public.circles for select using (owner_id = auth.uid() or public.is_circle_member(id));
+create policy circles_read on public.circles for select using (owner_id = auth.uid());
 
 drop policy if exists members_read on public.circle_members;
-create policy members_read on public.circle_members for select using (user_id = auth.uid() or public.is_circle_member(circle_id));
+create policy members_read on public.circle_members for select using (user_id = auth.uid());
 
 drop policy if exists invites_read on public.invites;
-create policy invites_read on public.invites for select using (public.is_circle_member(circle_id));
 
 drop policy if exists join_read on public.join_requests;
-create policy join_read on public.join_requests for select using (user_id = auth.uid() or public.is_circle_member(circle_id));
+create policy join_read on public.join_requests for select using (user_id = auth.uid());
 
 -- مفيش سياسات كتابة: المتصفح مابيكتبش في الجداول دي خالص.
 revoke insert, update, delete on public.circles from anon, authenticated;

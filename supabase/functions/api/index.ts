@@ -105,16 +105,22 @@ Deno.serve(async (req) => {
   // ---------- معاينة دعوة (من غير تسجيل دخول) ----------
   if (action === "invite_preview") {
     const token = String(body.token || "");
+    if (!token) return json({ ok: false, code: "not_found", error: "اللينك مش كامل" });
     const { data: inv } = await admin.from("invites").select("circle_id,revoked").eq("token", token).maybeSingle();
-    if (!inv || inv.revoked) return json({ error: "الدعوة مش صالحة" }, 404);
+    if (!inv) return json({ ok: false, code: "not_found", error: "الدعوة مش موجودة" });
+    if (inv.revoked) return json({ ok: false, code: "revoked", error: "الدعوة اتقفلت" });
     const c = await loadCircle(inv.circle_id);
-    if (!c) return json({ error: "الجمعية مش موجودة" }, 404);
+    if (!c) return json({ ok: false, code: "circle_missing", error: "الجمعية مش موجودة" });
     const doc = c.doc as any;
     const adminName = (doc.members || []).find((m: any) => m.id === doc.adminId)?.name || "";
     const active = (doc.members || []).filter((m: any) => m.status !== "left").length;
+    /* المستهدف = اللي الأمين خطط له، والمتوقع على أساسه مش على عدد اللي انضموا بس */
+    const target = Math.max(Number(doc.membersCount) || 0, active);
     return json({
       ok: true, circleId: c.id, name: doc.name, installment: doc.installment,
-      members: active, payout: (Number(doc.installment) || 0) * Math.max(active - 1, 0),
+      members: active, target,
+      payout: (Number(doc.installment) || 0) * Math.max(target - 1, 0),
+      payoutNow: (Number(doc.installment) || 0) * Math.max(active - 1, 0),
       adminName, status: doc.status,
     });
   }
@@ -150,8 +156,11 @@ Deno.serve(async (req) => {
         try {
           if (mid && ENGINE.permsOf(r.doc, mid).members) inviteToken = await ensureInvite(r.id, user.id);
         } catch (e) { inviteToken = null; }
+        /* الخصوصية بتتطبق هنا قبل ما البيانات تسيب السيرفر، مش في الشاشة */
+        let safeDoc = r.doc;
+        try { if (mid) safeDoc = ENGINE.redactForRole(r.doc, mid); } catch (e) { safeDoc = r.doc; }
         circles.push({
-          id: r.id, doc: r.doc, version: r.version, status: r.status,
+          id: r.id, doc: safeDoc, version: r.version, status: r.status,
           memberId: mid, owner: r.owner_id === user.id, inviteToken,
         });
       }
@@ -160,6 +169,15 @@ Deno.serve(async (req) => {
     return json({ ok: true, profile, circles, myRequests: reqs || [], app: {
       admin: appAdmin, features: settings.features, rolePerms: settings.rolePerms,
     } });
+  }
+
+  // ---------- بصمة سريعة: نسخة كل جمعية عندي (للمزامنة القريبة) ----------
+  if (action === "versions") {
+    const { data: mem } = await admin.from("circle_members").select("circle_id").eq("user_id", user.id);
+    const ids = (mem || []).map((m: any) => m.circle_id);
+    if (!ids.length) return json({ ok: true, versions: [] });
+    const { data: rows } = await admin.from("circles").select("id,version").in("id", ids);
+    return json({ ok: true, versions: rows || [] });
   }
 
   // ---------- إنشاء جمعية ----------
@@ -281,7 +299,9 @@ Deno.serve(async (req) => {
       const { error: dupErr } = await admin.from("ops").insert({ circle_id: circleId, op_id: opId, actor: user.id });
       if (dupErr) {
         const c0 = await loadCircle(circleId);
-        return json({ ok: true, duplicate: true, doc: c0?.doc, version: c0?.version });
+        let d0 = c0?.doc;
+        try { if (d0) d0 = ENGINE.redactForRole(d0, mid); } catch (e) {}
+        return json({ ok: true, duplicate: true, doc: d0, version: c0?.version });
       }
     }
 
@@ -310,7 +330,9 @@ Deno.serve(async (req) => {
       if (act === "join_reject") {
         await admin.from("join_requests").update({ status: "rejected" }).eq("id", payload.jid);
       }
-      return json({ ok: true, doc, version: (c.version || 1) + 1, result: res.result ?? null });
+      let back = doc;
+      try { back = ENGINE.redactForRole(doc, mid); } catch (e) { back = doc; }
+      return json({ ok: true, doc: back, version: (c.version || 1) + 1, result: res.result ?? null });
     }
     return json({ error: "النت فضل يتغير — جرب تاني" }, 409);
   }

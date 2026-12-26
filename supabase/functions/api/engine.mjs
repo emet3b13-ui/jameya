@@ -6,7 +6,7 @@ var APP = {
   demoStore: "jameya.demo.v1",
   oldBackup: "jameya.v21.backup",
   modeKey: "jameya.mode",
-  version: 24
+  version: 25
 };
 
 /* ============================ أدوات ============================ */
@@ -50,6 +50,11 @@ function parseAmount(v){
   if (!/^\d+(\.\d+)?$/.test(s)) return NaN;
   var n = Number(s);
   return isFinite(n) ? n : NaN;
+}
+/* مبلغ صحيح: أرقام صحيحة بالجنيه، أكبر من صفر، وفي حدود الجمعية */
+function amountOK(n){
+  n = Number(n);
+  return isFinite(n) && n > 0 && Math.round(n) === n && n <= 1000000;
 }
 function daysWord(n){ n = Math.abs(Number(n) || 0); return n === 1 ? "يوم" : n === 2 ? "يومين" : n <= 10 ? n + " أيام" : n + " يوم"; }
 function membersWord(n){ n = Number(n) || 0; return n === 1 ? "عضو واحد" : n === 2 ? "عضوين" : n + " أعضاء"; }
@@ -243,11 +248,15 @@ function openClaim(c, iid){
 }
 /* الفلوس اللي كل واحد بيدفعها في الشهر = القسط × (عدد الأعضاء - 1) */
 function payoutOf(c){ return Math.max((Number(c.installment) || 0) * (activeMembers(c).length - 1), 0); }
+/* العدد المستهدف للجمعية (اللي الأمين خطط له) وتحصيل الشهر المتوقع على أساسه */
+function plannedCount(c){ return Math.max(Number(c.membersCount) || 0, activeMembers(c).length); }
+function expectedCollect(c){ return Math.max((Number(c.installment) || 0) * (plannedCount(c) - 1), 0); }
 function expectedRound(c){ return payoutOf(c); }
 
 /* حالة القسط الفعلية */
 function instState(c, i){
   if (!i) return "due";
+  if (i.hidden) return "hidden";
   if (i.status === "waived") return "waived";
   var amt = Number(i.amount) || 0, got = Number(i.confirmedTotal) || 0;
   if (amt > 0 && got >= amt) return "confirmed";
@@ -260,8 +269,8 @@ function instState(c, i){
   if (got > 0) return "partial";
   return daysAgo(i.dueDate) > 0 ? "late" : "due";
 }
-var STLABEL = { due: "مستحق", claimed: "مستني تأكيد", problem: "فيها مشكلة", partial: "مدفوع جزئي", confirmed: "مدفوع", late: "متأخر", waived: "دوره" };
-var STCLASS = { due: "t-due", claimed: "t-wait", problem: "t-late", partial: "t-wait", confirmed: "t-ok", late: "t-late", waived: "t-ok" };
+var STLABEL = { due: "مستحق", claimed: "مستني تأكيد", problem: "فيها مشكلة", partial: "مدفوع جزئي", confirmed: "مدفوع", late: "متأخر", waived: "دوره", hidden: "—" };
+var STCLASS = { due: "t-due", claimed: "t-wait", problem: "t-late", partial: "t-wait", confirmed: "t-ok", late: "t-late", waived: "t-ok", hidden: "t-due" };
 function stTag(c, i){
   var s = instState(c, i);
   return '<span class="tag ' + STCLASS[s] + '">' + STLABEL[s] + "</span>";
@@ -275,7 +284,7 @@ function waitNote(c, i){
 }
 function remainingOfInst(c, i){
   var st = instState(c, i);
-  if (st === "confirmed" || st === "waived" || st === "claimed") return 0;
+  if (st === "confirmed" || st === "waived" || st === "hidden") return 0;
   return Math.max((Number(i.amount) || 0) - (Number(i.confirmedTotal) || 0), 0);
 }
 function remainingOf(c, mid){
@@ -315,7 +324,7 @@ function latenessOf(c, mid){
   return { count: count, days: days };
 }
 function creditsOf(c, mid){
-  return (c.credits || []).filter(function(x){ return x.payerId === mid; });
+  return (c.credits || []).filter(function(x){ return x.payerId === mid && !x.reversedAt; });
 }
 function myDueInstallment(c){
   if (!c || !S.meId) return null;
@@ -368,7 +377,7 @@ function addrHTML(a){
   return '<span dir="ltr" style="unicode-bidi:isolate">' + esc(s) + "</span>";
 }
 
-var VIS_DEFAULT = { showNames: true, showPhones: true, showInstapay: true, showAmounts: true, showLate: true, showMemberList: true };
+var VIS_DEFAULT = { showNames: true, showPhones: false, showInstapay: false, showAmounts: false, showLate: false, showMemberList: true };
 var VIS_ROWS = [
   ["showMemberList", "قايمة الأعضاء", "لو قفلتها، العضو بيشوف دوره وكشفه بس، مش كل الأعضاء."],
   ["showNames", "الأعضاء يشوفوا بعض بالأسماء", "لو قفلتها، بيظهروا «عضو ٣» بدل الاسم."],
@@ -460,7 +469,7 @@ function claimPayment(c, inst, opts){
   var method = opts.method === "cash" ? "cash" : "transfer";
   var remaining = remainingOfInst(c, inst);
   var amount = opts.amount == null ? remaining : Number(opts.amount);
-  if (!(amount > 0)) { toast("اكتب مبلغ أكبر من صفر"); return false; }
+  if (!amountOK(amount)) { toast("اكتب مبلغ صحيح بالجنيه: رقم صحيح أكبر من صفر (من غير كسور)"); return false; }
   if (amount > remaining) { toast("المبلغ أكبر من الباقي على القسط (" + money(remaining) + " ج.م)"); return false; }
   var reference = String(opts.reference || "").trim();
   if (method === "transfer" && !reference && !opts.proof) { toast("لازم رقم العملية أو صورة الإيصال — واحد منهم يكفي"); return false; }
@@ -511,27 +520,28 @@ function claimPayment(c, inst, opts){
   return true;
 }
 
-/* تأكيد الاستلام: المبلغ اللي وصل فعلاً. أقل = القسط يفضل مطلوب بالباقي. أكتر = الزيادة تتسجل للدافع عند المستلم */
+/* تأكيد الاستلام: المبلغ اللي وصل فعلاً.
+   ممنوع يتعدى الباقي على القسط، وأقل من القسط = الباقي يفضل مطلوب.
+   مفيش زيادة بتتسجل ومفيش رصيد وهمي. */
 function confirmPayment(c, pay, amount){
   var inst = c.installments.find(function(i){ return i.id === pay.installmentId; });
-  if (!inst) return null;
+  if (!inst) return { error: "القسط مش موجود" };
+  if (inst.hidden) return { error: "القسط ده مش ظاهر ليك" };
+  var already = (c.payments || []).filter(function(p){
+    return p.id !== pay.id && p.installmentId === inst.id && p.status === "confirmed";
+  }).reduce(function(a, p){ return a + (Number(p.confirmedAmount) || 0); }, 0);
+  var remaining = Math.max((Number(inst.amount) || 0) - already, 0);
   var val = amount == null ? Number(pay.claimedAmount) : Number(amount);
-  if (!(val > 0)) { toast("المبلغ لازم أكبر من صفر"); return null; }
+  if (!amountOK(val)) return { error: "المبلغ لازم يكون رقم صحيح بالجنيه أكبر من صفر" };
+  if (val > remaining) return { error: "المبلغ أكبر من الباقي على القسط (" + money(remaining) + " ج.م) — راجع اللي وصل فعلاً" };
 
   pay.status = "confirmed";
   pay.confirmedAmount = val;
   pay.confirmedAt = nowISO();
   pay.confirmedBy = S.meId;
+  pay.overpay = 0;
 
-  var total = (c.payments || []).filter(function(p){ return p.installmentId === inst.id && p.status === "confirmed"; })
-    .reduce(function(a, p){ return a + (Number(p.confirmedAmount) || 0); }, 0);
-  var over = Math.max(total - (Number(inst.amount) || 0), 0);
-  inst.confirmedTotal = Math.min(total, Number(inst.amount) || 0);
-  if (over > 0) {
-    pay.overpay = over;
-    c.credits.push({ id: uid("cr"), payerId: pay.payerId, receiverId: pay.receiverId, amount: over,
-      at: pay.confirmedAt, paymentId: pay.id, note: "زيادة على قسط " + inst.roundNo });
-  }
+  inst.confirmedTotal = Math.min(already + val, Number(inst.amount) || 0);
   var done = inst.confirmedTotal >= (Number(inst.amount) || 0);
   if (done) inst.paidAt = pay.confirmedAt;
 
@@ -540,18 +550,18 @@ function confirmPayment(c, pay, amount){
   var onBehalf = pay.forWhomId && pay.forWhomId !== pay.payerId;
 
   if (done) {
-    notify(c, pay.payerId, recName + " أكّد إنه استلم", "قسط " + money(inst.amount) + " ج.م اتأكد." + (over > 0 ? " والزيادة " + money(over) + " ج.م اتسجلت ليك عند " + recName + "." : ""));
+    notify(c, pay.payerId, recName + " أكّد إنه استلم", "قسط " + money(inst.amount) + " ج.م اتأكد.");
   } else {
     var diff = (Number(inst.amount) || 0) - inst.confirmedTotal;
     notify(c, pay.payerId, "المستلم أكّد مبلغ أقل", "أكّد استلام " + money(val) + " ج.م، وفاضل " + money(diff) + " ج.م على القسط.");
   }
   if (onBehalf) notify(c, pay.forWhomId, "قسطك اتأكد", (payer ? payer.name : "حد") + " دفع بدالك، و" + recName + " أكّد الاستلام.");
 
-  logEvent(c, "تأكيد استلام", "من " + (payer ? payer.name : "") + " · " + money(val) + " ج.م · " + methodLabel(pay) + (over > 0 ? " · زيادة " + money(over) : ""));
+  logEvent(c, "تأكيد استلام", "من " + (payer ? payer.name : "") + " · " + money(val) + " ج.م · " + methodLabel(pay));
   audit(c, "تأكيد دفعة " + methodLabel(pay), (payer ? payer.name : "") + " · " + money(val) + " ج.م" + (onBehalf ? " · بدل " + ((memberById(c, pay.forWhomId) || {}).name || "") : ""), { type: "payment", pid: pay.id });
   syncRounds(c);
   save();
-  return { done: done, remaining: (Number(inst.amount) || 0) - inst.confirmedTotal, over: over };
+  return { done: done, remaining: (Number(inst.amount) || 0) - inst.confirmedTotal };
 }
 
 function rejectPayment(c, pay, reason){
@@ -578,7 +588,15 @@ function reversePayment(c, pay, why){
     inst.confirmedTotal = Math.min(total, Number(inst.amount) || 0);
     if (inst.confirmedTotal < (Number(inst.amount) || 0)) inst.paidAt = null;
   }
-  logEvent(c, "تراجع عن دفعة", money(pay.claimedAmount) + " ج.م · " + (memberById(c, pay.payerId) || {}).name + (why ? " · " + why : ""));
+  /* أي زيادة اتسجلت بسبب الدفعة دي بتترجع معاها — الرصيد الوهمي مايفضلش */
+  var hadOver = 0;
+  (c.credits || []).forEach(function(cr){
+    if (cr.paymentId === pay.id && !cr.reversedAt) {
+      cr.reversedAt = nowISO(); cr.reversedBy = S.meId; hadOver += Number(cr.amount) || 0;
+    }
+  });
+  pay.overpay = 0;
+  logEvent(c, "تراجع عن دفعة", money(pay.claimedAmount) + " ج.م · " + (memberById(c, pay.payerId) || {}).name + (why ? " · " + why : "") + (hadOver ? " · اتشالت زيادة " + money(hadOver) : ""));
   audit(c, "إرجاع دفعة اتسجلت غلط", (memberById(c, pay.payerId) || {}).name + " · " + money(pay.claimedAmount) + (why ? " · " + why : ""), { type: "reverse", pid: pay.id });
   save();
 }
@@ -876,6 +894,10 @@ function voidDraw(c, why){
 
 /* ============================ البداية والإغلاق ============================ */
 function startCircle(c, confirmed){
+  /* البداية من الأول مسموحة للمسودة بس. أي دفعة مسجلة بتفضل — مفيش مسح */
+  if (c.status === "completed") return { error: "الجمعية مقفولة — افتحها الأول لو محتاج ترجع لها" };
+  if (c.status !== "draft") return { error: "الجمعية بدأت خلاص — مفيش إعادة بداية. التصحيح بيتم من الدفعات" };
+  if ((c.payments || []).some(function(p){ return p.status !== "reversed"; })) return { error: "في دفعات مسجلة على الجمعية دي — البداية من الأول هتمسحها، ومش مسموح" };
   var act = activeMembers(c);
   if (act.length < 3) return { error: "أقل عدد للجمعية 3 أعضاء" };
   var planned = Number(c.membersCount) || act.length;
@@ -919,18 +941,53 @@ function startCircle(c, confirmed){
   save();
   return { ok: true, first: iso(first) };
 }
-function closeCircle(c){
+/* ملخص الإغلاق: الأرقام اللي بتتسجل مع القفل، ومين لسه عليه حاجة */
+function closingRows(c){
+  return activeMembers(c).map(function(m){
+    return {
+      mid: m.id, name: m.name, paid: paidOf(c, m.id), received: receivedOf(c, m.id),
+      remaining: remainingOf(c, m.id), lateCount: latenessOf(c, m.id).count
+    };
+  });
+}
+function closeCircle(c, confirmed){
+  if (c.status === "draft") return { error: "الجمعية لسه مسودة — ابدأها الأول وبعدين اقفلها" };
+  if (c.status === "completed") return { error: "الجمعية مقفولة خلاص" };
+  var openAmount = 0, overdueAmount = 0, overdueCount = 0, pending = 0, disputed = 0;
+  (c.installments || []).forEach(function(i){
+    var st = instState(c, i);
+    if (st === "waived" || st === "hidden") return;
+    if (st === "problem") disputed++;
+    var rem = remainingOfInst(c, i);
+    if (rem > 0) { openAmount += rem; if (st === "late") { overdueAmount += rem; overdueCount++; } }
+  });
+  (c.payments || []).forEach(function(p){ if (p.status === "claimed") pending++; });
+
+  if ((openAmount > 0 || pending > 0 || disputed > 0) && !confirmed) {
+    return { needConfirm: true, openAmount: openAmount, overdueAmount: overdueAmount, overdueCount: overdueCount, pending: pending, disputed: disputed, rows: closingRows(c) };
+  }
+
+  var summary = {
+    at: nowISO(), by: S.meId, openAmount: openAmount, overdueAmount: overdueAmount,
+    overdueCount: overdueCount, pendingClaims: pending, disputes: disputed, rows: closingRows(c)
+  };
   c.status = "completed";
-  c.closedAt = nowISO();
-  audit(c, "إغلاق الجمعية", "ملخص الجمعية", { type: "close" });
-  logEvent(c, "إغلاق الجمعية", "");
+  c.statusBeforeClose = "active";
+  c.closedAt = summary.at;
+  c.closingSummary = summary;
+  audit(c, "إغلاق الجمعية", "ملخص: لسه عليه " + money(openAmount) + " ج.م · مستني تأكيد " + pending + " · متأخر " + overdueCount, { type: "close" });
+  logEvent(c, "إغلاق الجمعية", "لسه عليه " + money(openAmount) + " ج.م · مستني تأكيد " + pending);
   save();
+  return { ok: true, summary: summary };
 }
 function reopenCircle(c){
-  c.status = "active";
-  c.closedAt = null;
-  audit(c, "إعادة فتح الجمعية", "خلال 30 يوم");
+  if (c.status !== "completed") return { error: "الجمعية مش مقفولة" };
+  /* الفتح بيرجّع الحالة اللي كانت قبل القفل — مسودة تفضل مسودة */
+  c.status = c.statusBeforeClose === "draft" ? "draft" : "active";
+  c.reopenedAt = nowISO();
+  audit(c, "إعادة فتح الجمعية", "رجعت " + (c.status === "draft" ? "مسودة" : "شغّالة"));
   save();
+  return { ok: true, status: c.status };
 }
 
 /* ============================ الخروج ============================ */
@@ -1037,6 +1094,8 @@ function makeCircle(cfg){
   c.rounds.filter(function(r){ return r.status === "received"; }).forEach(function(r){
     roundInstallments(c, r.no).forEach(function(i){
       if (i.status === "waived") return;
+      c.events.push({ id: uid("ev"), at: r.dueDate + "T10:00:00.000Z", actorId: i.memberId, action: "حوّلت",
+        detail: money(cfg.installment) + " ج.م لـ " + ((cfg.members.find(function(x){ return x.id === r.beneficiaryId; }) || {}).name || "") });
       c.payments.push({
         id: uid("pay"), installmentId: i.id, payerId: i.memberId, forWhomId: i.memberId, receiverId: r.beneficiaryId,
         claimedAmount: cfg.installment, confirmedAmount: cfg.installment, reference: String(4471820 + Math.floor(Math.random() * 900)),
@@ -1114,7 +1173,11 @@ function engineApply(state, actorMemberId, circleId, action, payload){
       if (!inst) return engineErr("القسط مش موجود");
       if (inst.memberId !== S.meId && !canDo(c, "confirm")) return engineErr("القسط ده مش عليك");
       if (instState(c, inst) === "waived") return engineErr("دورك — مابتدفعش لنفسك");
+      if (instState(c, inst) === "hidden") return engineErr("القسط ده مش ظاهر ليك");
       if (instState(c, inst) === "confirmed") return engineErr("القسط ده اتأكد خلاص");
+      var claimAmt = p.amount == null ? remainingOfInst(c, inst) : Number(p.amount);
+      if (!amountOK(claimAmt)) return engineErr("المبلغ لازم يكون رقم صحيح بالجنيه أكبر من صفر");
+      if (claimAmt > remainingOfInst(c, inst)) return engineErr("المبلغ أكبر من الباقي على القسط");
       var ok = claimPayment(c, inst, {
         amount: p.amount, method: p.method, reference: p.reference, note: p.note,
         proof: p.proof || null, payerId: inst.memberId, byAdmin: inst.memberId !== S.meId
@@ -1126,6 +1189,9 @@ function engineApply(state, actorMemberId, circleId, action, payload){
       if (!inst2) return engineErr("القسط مش موجود");
       var mid2 = p.mid || inst2.memberId;
       if (mid2 !== inst2.memberId) return engineErr("القسط ده مش على العضو ده");
+      var recAmt = p.amount == null ? remainingOfInst(c, inst2) : Number(p.amount);
+      if (!amountOK(recAmt)) return engineErr("المبلغ لازم يكون رقم صحيح بالجنيه أكبر من صفر");
+      if (recAmt > remainingOfInst(c, inst2)) return engineErr("المبلغ أكبر من الباقي على القسط");
       var ok2 = claimPayment(c, inst2, { amount: p.amount, method: p.method, reference: p.reference, note: p.note, payerId: mid2, byAdmin: true });
       return ok2 ? { ok: true, circle: c } : engineErr("الدفعة ماتسجلتش");
     }
@@ -1135,6 +1201,7 @@ function engineApply(state, actorMemberId, circleId, action, payload){
       if (pay.receiverId !== S.meId && !canDo(c, "confirm")) return engineErr("التأكيد للمستلم بس");
       if (pay.status !== "claimed") return engineErr("الدفعة دي مش مستنية تأكيد");
       var r1 = confirmPayment(c, pay, p.amount);
+      if (r1 && r1.error) return engineErr(r1.error);
       return r1 ? { ok: true, circle: c, result: r1 } : engineErr("ماحصلش تأكيد");
     }
     case "payment_reject": {
@@ -1203,8 +1270,16 @@ function engineApply(state, actorMemberId, circleId, action, payload){
       if (s1.error) return engineErr(s1.error);
       return { ok: true, circle: c, result: s1 };
     }
-    case "circle_close": { closeCircle(c); return { ok: true, circle: c }; }
-    case "circle_reopen": { reopenCircle(c); return { ok: true, circle: c }; }
+    case "circle_close": {
+      var cl = closeCircle(c, !!p.confirmed);
+      if (cl.error) return engineErr(cl.error);
+      return { ok: true, circle: c, result: cl };
+    }
+    case "circle_reopen": {
+      var ro = reopenCircle(c);
+      if (ro.error) return engineErr(ro.error);
+      return { ok: true, circle: c, result: ro };
+    }
     case "agreement_accept": { acceptAgreement(c, S.meId); return { ok: true, circle: c }; }
     case "agreement_clause": { saveClause(c, p.clause); return { ok: true, circle: c }; }
     case "exit_request": {
@@ -1324,25 +1399,49 @@ function newCircleDoc(meMember, cfg){
   c.audit.push({ id: uid("aud"), at: nowISO(), actorId: meMember.id, action: "إنشاء جمعية", detail: c.name + " · " + money(c.installment) + " ج.م · " + c.membersCount + " أعضاء", ref: null });
   return c;
 }
-/* عرض الجمعية بعين دور معين: بتشيل اللي المفروض العضو مايشوفهوش */
+/* عرض الجمعية بعين دور معين: بتشيل اللي المفروض العضو مايشوفهوش.
+   السيرفر بيشغّلها قبل ما البيانات توصل للجهاز، فالخصوصية مش في الشاشة بس. */
 function redactForRole(doc, viewerId){
   var d = JSON.parse(JSON.stringify(doc));
   var admin = (d.adminId === viewerId) || ((d.admins || []).some(function(a){ return a.mid === viewerId; }));
   if (admin) return d;
   var v = Object.assign({}, VIS_DEFAULT, d.visibility || {});
-  (d.members || []).forEach(function(m, i){
-    if (!v.showNames) { m.name = "عضو " + (m.position || (i + 1)); }
-    if (!v.showPhones) m.phone = "";
-    if (!v.showInstapay) m.instapay = "";
-    if (!v.showLate) { m.lateness = 0; }
+  var cur = (d.rounds || []).find(function(r){ return r.status === "collecting"; }) ||
+            (d.rounds || []).find(function(r){ return r.status === "upcoming"; });
+  var owesNow = {};
+  (d.installments || []).forEach(function(i){
+    if (cur && i.roundNo === cur.no && i.memberId === viewerId) owesNow[i.receiverId] = true;
+  });
+
+  (d.members || []).forEach(function(m, idx){
+    var mine = m.id === viewerId;
+    if (!v.showNames && !mine) m.name = "عضو " + (m.position || (idx + 1));
+    if (!v.showPhones && !mine) m.phone = "";
+    if (!v.showInstapay && !mine && !owesNow[m.id]) m.instapay = "";
+    if (!v.showLate && !mine) m.lateness = 0;
+  });
+
+  (d.installments || []).forEach(function(i){
+    if (i.memberId === viewerId) return;
+    if (!v.showAmounts) { i.hidden = true; i.amount = null; i.confirmedTotal = null; i.claimedAt = null; }
+    if (!v.showLate) i.paidAt = null;
   });
   if (!v.showAmounts) {
-    (d.payments || []).forEach(function(p){ p.claimedAmount = 0; p.confirmedAmount = 0; });
-    (d.installments || []).forEach(function(i2){ i2.confirmedTotal = 0; });
+    (d.payments || []).forEach(function(p){
+      if (p.payerId === viewerId || p.receiverId === viewerId) return;
+      p.hidden = true; p.claimedAmount = null; p.confirmedAmount = null; p.reference = ""; p.proof = null;
+    });
+    (d.credits || []).forEach(function(cr){ if (cr.payerId !== viewerId) { cr.hidden = true; cr.amount = null; } });
   }
+  d.audit = (d.audit || []).filter(function(a){ return a.actorId === viewerId; });
+  d.events = (d.events || []).filter(function(e){ return e.actorId === viewerId; });
+  d.notifications = (d.notifications || []).filter(function(n){ return n.toId === viewerId; });
+  d.joinRequests = [];
+  d.inviteCode = "";
   if (!v.showMemberList) {
     d.members = (d.members || []).filter(function(m){ return m.id === viewerId; });
     d.admins = [];
+    (d.rounds || []).forEach(function(r){ if (r.beneficiaryId !== viewerId) r.payTo = null; });
   }
   return d;
 }

@@ -118,6 +118,11 @@ svg{display:block}
 .step b{font-size:16px;font-weight:600}
 .addr{display:flex;align-items:center;gap:10px;background:var(--green-soft);border-radius:14px;padding:8px 8px 8px 14px}
 .addr .val{flex:1;min-width:0;font-size:15px;direction:ltr;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-family:ui-monospace,monospace}
+.addr .val.wrap{white-space:normal;word-break:break-all;overflow:visible;text-overflow:clip;line-height:1.5;padding:4px 0}
+/* لينك التطبيق والباركود */
+.qrbox{display:grid;place-items:center;background:#fff;border:1px solid var(--line);border-radius:18px;padding:12px;margin:12px 0 10px}
+.qrbox svg{width:200px;height:200px;max-width:64vw;max-height:64vw;display:block}
+.qr-cap{text-align:center;font-size:13px;color:var(--muted);margin-top:8px}
 .drop{border:2px dashed #A9C3BA;border-radius:16px;padding:22px 12px;text-align:center;color:var(--green);font-weight:600;display:block}
 .drop img{max-width:100%;border-radius:12px}
 
@@ -1998,6 +2003,35 @@ function installCardHTML(){
     '<button class="btn light" style="margin-top:12px" data-act="install">' + (deferredPrompt ? "ثبّت دلوقتي" : "اعرف خطوات التثبيت") + "</button></div>";
 }
 
+/* ============================ لينك التطبيق ============================ */
+/* اللينك الرسمي للتطبيق. الباركود اللي تحت متولّد من نفس اللينك ده (QR مستوى تصحيح M،
+   متحقق منه بفك الترميز) — لو التطبيق اتنقل لدومين تاني، لازم يتغيروا الاتنين مع بعض. */
+var APP_URL = "https://emet3b13-ui.github.io/jameya/";
+var APP_QR_N = 29;
+var APP_QR_PATH = "M0 0h7v1h-7zM10 0h1v1h-1zM12 0h2v1h-2zM19 0h2v1h-2zM22 0h7v1h-7zM0 1h1v1h-1zM6 1h1v1h-1zM9 1h2v1h-2zM13 1h4v1h-4zM20 1h1v1h-1zM22 1h1v1h-1zM28 1h1v1h-1zM0 2h1v1h-1zM2 2h3v1h-3zM6 2h1v1h-1zM8 2h3v1h-3zM14 2h2v1h-2zM18 2h1v1h-1zM22 2h1v1h-1zM24 2h3v1h-3zM28 2h1v1h-1zM0 3h1v1h-1zM2 3h3v1h-3zM6 3h1v1h-1zM8 3h3v1h-3zM15 3h1v1h-1zM17 3h1v1h-1zM19 3h1v1h-1zM22 3h1v1h-1zM24 3h3v1h-3zM28 3h1v1h-1zM0 4h1v1h-1zM2 4h3v1h-3zM6 4h1v1h-1zM8 4h6v1h-6zM16 4h5v1h-5zM22 4h1v1h-1zM24 4h3v1h-3zM28 4h1v1h-1zM0 5h1v1h-1zM6 5h1v1h-1zM8 5h1v1h-1zM10 5h1v1h-1zM13 5h4v1h-4zM18 5h1v1h-1zM20 5h1v1h-1zM22 5h1v1h-1zM28 5h1v1h-1zM0 6h7v1h-7zM8 6h1v1h-1zM10 6h1v1h-1zM12 6h1v1h-1zM14 6h1v1h-1zM16 6h1v1h-1zM18 6h1v1h-1zM20 6h1v1h-1zM22 6h7v1h-7zM8 7h1v1h-1zM10 7h1v1h-1zM12 7h2v1h-2zM15 7h1v1h-1zM18 7h3v1h-3zM0 8h1v1h-1zM2 8h5v1h-5zM10 8h3v1h-3zM14 8h1v1h-1zM16 8h2v1h-2zM22 8h5v1h-5zM0 9h2v1h-2zM5 9h1v1h-1zM10 9h1v1h-1zM12 9h1v1h-1zM16 9h1v1h-1zM19 9h2v1h-2zM22 9h1v1h-1zM24 9h1v1h-1zM28 9h1v1h-1zM0 10h1v1h-1zM2 10h7v1h-7zM10 10h1v1h-1zM12 10h1v1h-1zM15 10h2v1h-2zM21 10h1v1h-1zM24 10h1v1h-1zM1 11h1v1h-1zM4 11h1v1h-1zM7 11h6v1h-6zM14 11h3v1h-3zM19 11h2v1h-2zM22 11h4v1h-4zM27 11h1v1h-1zM0 12h3v1h-3zM6 12h3v1h-3zM10 12h2v1h-2zM15 12h1v1h-1zM17 12h1v1h-1zM19 12h1v1h-1zM23 12h1v1h-1zM25 12h2v1h-2zM2 13h1v1h-1zM5 13h1v1h-1zM7 13h1v1h-1zM12 13h3v1h-3zM16 13h1v1h-1zM18 13h2v1h-2zM21 13h4v1h-4zM28 13h1v1h-1zM0 14h1v1h-1zM3 14h1v1h-1zM6 14h1v1h-1zM8 14h4v1h-4zM13 14h6v1h-6zM20 14h2v1h-2zM23 14h4v1h-4zM1 15h1v1h-1zM5 15h1v1h-1zM7 15h3v1h-3zM13 15h1v1h-1zM15 15h2v1h-2zM18 15h1v1h-1zM21 15h4v1h-4zM27 15h1v1h-1zM1 16h1v1h-1zM4 16h3v1h-3zM8 16h2v1h-2zM12 16h1v1h-1zM14 16h1v1h-1zM17 16h3v1h-3zM21 16h1v1h-1zM25 16h2v1h-2zM0 17h1v1h-1zM2 17h1v1h-1zM4 17h1v1h-1zM11 17h2v1h-2zM16 17h5v1h-5zM22 17h3v1h-3zM26 17h1v1h-1zM28 17h1v1h-1zM0 18h1v1h-1zM2 18h5v1h-5zM8 18h2v1h-2zM11 18h1v1h-1zM15 18h3v1h-3zM20 18h2v1h-2zM23 18h2v1h-2zM26 18h1v1h-1zM0 19h1v1h-1zM2 19h1v1h-1zM5 19h1v1h-1zM7 19h2v1h-2zM10 19h3v1h-3zM14 19h2v1h-2zM18 19h1v1h-1zM20 19h1v1h-1zM23 19h1v1h-1zM27 19h1v1h-1zM0 20h1v1h-1zM2 20h1v1h-1zM6 20h1v1h-1zM8 20h1v1h-1zM10 20h2v1h-2zM15 20h1v1h-1zM17 20h1v1h-1zM20 20h5v1h-5zM26 20h3v1h-3zM8 21h1v1h-1zM10 21h5v1h-5zM16 21h5v1h-5zM24 21h5v1h-5zM0 22h7v1h-7zM10 22h2v1h-2zM13 22h3v1h-3zM18 22h3v1h-3zM22 22h1v1h-1zM24 22h3v1h-3zM0 23h1v1h-1zM6 23h1v1h-1zM8 23h1v1h-1zM10 23h1v1h-1zM12 23h2v1h-2zM19 23h2v1h-2zM24 23h1v1h-1zM0 24h1v1h-1zM2 24h3v1h-3zM6 24h1v1h-1zM8 24h4v1h-4zM14 24h1v1h-1zM17 24h1v1h-1zM20 24h5v1h-5zM26 24h1v1h-1zM0 25h1v1h-1zM2 25h3v1h-3zM6 25h1v1h-1zM8 25h1v1h-1zM11 25h1v1h-1zM16 25h4v1h-4zM21 25h1v1h-1zM25 25h4v1h-4zM0 26h1v1h-1zM2 26h3v1h-3zM6 26h1v1h-1zM8 26h2v1h-2zM12 26h2v1h-2zM15 26h3v1h-3zM19 26h2v1h-2zM22 26h6v1h-6zM0 27h1v1h-1zM6 27h1v1h-1zM10 27h1v1h-1zM12 27h1v1h-1zM14 27h1v1h-1zM16 27h1v1h-1zM20 27h2v1h-2zM23 27h3v1h-3zM27 27h1v1h-1zM0 28h7v1h-7zM8 28h2v1h-2zM12 28h1v1h-1zM14 28h1v1h-1zM17 28h2v1h-2zM22 28h3v1h-3zM26 28h1v1h-1z";
+function qrSVG(size){
+  var px = size || 200;
+  var m = 4; /* هامش أبيض حوالين الباركود — من غيره الكاميرا بتهيس */
+  var box = APP_QR_N + m * 2;
+  return '<svg width="' + px + '" height="' + px + '" viewBox="-' + m + ' -' + m + ' ' + box + ' ' + box + '"' +
+    ' shape-rendering="crispEdges" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">' +
+    '<rect x="-' + m + '" y="-' + m + '" width="' + box + '" height="' + box + '" fill="#ffffff"/>' +
+    '<path d="' + APP_QR_PATH + '" fill="#0B5C4B"/></svg>';
+}
+function appLinkCardHTML(){
+  return '<div class="card no-print"><h2 style="margin-bottom:6px">لينك التطبيق</h2>' +
+    '<div class="sub2">ده لينك جمعية تك. ابعت اللينك لأي حد، أو خليه يصوّر الباركود بكاميرا الموبايل ويفتح التطبيق على طول.</div>' +
+    '<div class="qrbox" role="img" aria-label="باركود لينك التطبيق">' + qrSVG(200) + '</div>' +
+    '<div class="qr-cap">صوّر الباركود بكاميرا الموبايل</div>' +
+    '<div class="addr"><div class="val wrap">' + esc(APP_URL) + '</div>' +
+      '<button class="btn sm" data-act="copy" data-copy="' + esc(APP_URL) + '" data-copy-msg="اتنسخ لينك التطبيق">انسخ</button></div>' +
+    '<div class="row-btns" style="margin-top:10px">' +
+      '<button class="btn gold" data-act="share-app">ابعت اللينك</button>' +
+      '<button class="btn light" data-act="open-app">افتح التطبيق</button>' +
+    '</div>' +
+    '<div class="tiny muted" style="margin-top:10px">الباركود شغال من غير إنترنت. لو الكاميرا ماقرأتهوش، ابعت اللينك نص عادي على واتساب.</div></div>';
+}
+
 /* ============================ مكوّنات مشتركة ============================ */
 function nav(active){
   var item = function(href, icon, label, key){
@@ -2299,6 +2333,8 @@ function viewAccount(){
     '<div class="field"><label>عنوان انستاباي</label><input class="input ltr" name="instapay" value="' + esc(p.instapay) + '" placeholder="name@instapay"></div>' +
     '<div class="sub2" style="margin-bottom:12px">ده العنوان اللي الأعضاء بيحوّلوا عليه في شهرك. أي تغيير بيتسجل بتاريخه.</div>' +
     '<button class="btn" type="submit">احفظ بياناتك</button></form>';
+
+  html += appLinkCardHTML();
 
   if (S.app && S.app.admin) {
     html += '<div class="card" style="border:1px solid var(--gold)"><div class="row" style="border:0;padding:0">' +
@@ -3405,6 +3441,14 @@ document.addEventListener("click", function(ev){
     case "enter-demo": save(); loadStore("demo"); try { localStorage.setItem(APP.modeKey, "demo"); } catch (e) {} location.hash = "#/home"; route(); toast("دي جمعية وهمية للتجربة — جمعياتك الحقيقية في مكان لوحدها"); break;
     case "leave-demo": save(); loadStore("real"); try { localStorage.setItem(APP.modeKey, "real"); } catch (e) {} location.hash = "#/home"; route(); toast("رجعت لجمعياتك"); break;
     case "copy": copyText(el.getAttribute("data-copy"), el.getAttribute("data-copy-msg") || "اتنسخ"); break;
+    case "share-app": {
+      var shareText = "جمعية تك — دفتر الجمعية: " + APP_URL;
+      if (navigator.share) {
+        navigator.share({ title: "جمعية تك", text: "جمعية تك — دفتر الجمعية", url: APP_URL }).catch(function(){});
+      } else waOpen(shareText);
+      break;
+    }
+    case "open-app": window.open(APP_URL, "_blank"); break;
     case "pay-method": S.payMethod = d.v; save(); route(); break;
     case "print": window.print(); break;
     case "pay-for-sel": break;

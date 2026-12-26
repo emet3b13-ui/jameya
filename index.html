@@ -1767,6 +1767,12 @@ function invitePayload(c){
 }
 function inviteText(c){
   var token = (S.tokens || {})[c.id];
+  if (MODE === "real" && SESSION) {
+    if (!token) return "";
+    return "انضم لجمعية «" + c.name + "» على جمعية تك\n" +
+      "القسط " + money(c.installment) + " جنيه في الشهر، وكل واحد بيقبض " + money(payoutOf(c)) + " جنيه في دوره.\n" +
+      "افتح اللينك ده واعمل حساب وانضم:\n" + appLink("#/i/" + token);
+  }
   var link = token ? appLink("#/i/" + token) : appLink("#/j/" + invitePayload(c));
   return "انضم لجمعية «" + c.name + "» على جمعية تك\n" +
     "القسط " + money(c.installment) + " جنيه في الشهر، وكل واحد بيقبض " + money(payoutOf(c)) + " جنيه في دوره.\n" +
@@ -2847,9 +2853,29 @@ function viewInvite(circleId){
   var c = circleById(circleId);
   if (!c) return viewHome();
   if (!isAdmin(c)) return viewCircle(circleId);
-  if (MODE === "real" && SESSION && supabaseReady() && !((S.tokens || {})[c.id])) {
-    ensureToken(c.id).then(function(t){ if (t) route(); }).catch(function(){});
+  var needsToken = MODE === "real" && SESSION && supabaseReady() && !((S.tokens || {})[c.id]);
+  if (needsToken) {
+    if (!S.inviteLoading) {
+      S.inviteLoading = c.id;
+      ensureToken(c.id).then(function(t){
+        S.inviteLoading = null;
+        if (t) { route(); }
+        else { S.inviteErr = "مقدرناش نجيب لينك الدعوة"; route(); }
+      }).catch(function(err){
+        S.inviteLoading = null;
+        S.inviteErr = (err && err.message) || "مقدرناش نجيب لينك الدعوة";
+        route();
+      });
+    }
+    var loadHtml = backBar("دعوة أعضاء", "#/circle/" + c.id) +
+      '<div class="card"><h2 style="margin-bottom:8px">' + esc(c.name) + "</h2>" +
+      '<div class="sub2">بنجهّز لينك الدعوة…</div>' +
+      (S.inviteErr ? '<div class="note warn" style="margin-top:12px">' + esc(S.inviteErr) + "</div>" +
+        '<button class="btn light" style="margin-top:12px" data-act="retry-invite" data-id="' + c.id + '">جرّب تاني</button>' : "") +
+      "</div>";
+    return loadHtml + nav("");
   }
+  S.inviteErr = null;
   var text = inviteText(c);
   var html = backBar("دعوة أعضاء", "#/circle/" + c.id);
   html += '<div class="card"><h2 style="margin-bottom:8px">' + esc(c.name) + "</h2>" +
@@ -3780,6 +3806,7 @@ async function remoteLoad(){
   S.circles = circles;
   (st.circles || []).forEach(function(row){
     if (row.memberId) S.meId = row.memberId;
+    if (row.inviteToken) { S.tokens = S.tokens || {}; S.tokens[row.id] = row.inviteToken; }
   });
   S.myRequests = st.myRequests || [];
   S.owner = {};
@@ -3999,6 +4026,12 @@ document.addEventListener("click", function(ev){
       S.circles = []; S.profile = { name: "", phone: "", instapay: "" }; S.meId = null; save();
       location.hash = "#/auth"; route();
     });
+    return;
+  }
+
+  if (act === "retry-invite") {
+    S.inviteErr = null; S.inviteLoading = null;
+    route();
     return;
   }
 

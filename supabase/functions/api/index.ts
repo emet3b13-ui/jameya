@@ -119,11 +119,17 @@ Deno.serve(async (req) => {
     let circles: any[] = [];
     if (ids.length) {
       const { data: rows } = await admin.from("circles").select("id,doc,version,status,name,owner_id").in("id", ids);
-      circles = (rows || []).map((r: any) => ({
-        id: r.id, doc: r.doc, version: r.version, status: r.status,
-        memberId: (mem || []).find((m: any) => m.circle_id === r.id)?.member_id || null,
-        owner: r.owner_id === user.id,
-      }));
+      for (const r of rows || []) {
+        const mid = (mem || []).find((m: any) => m.circle_id === r.id)?.member_id || null;
+        let inviteToken: string | null = null;
+        try {
+          if (mid && ENGINE.permsOf(r.doc, mid).members) inviteToken = await ensureInvite(r.id, user.id);
+        } catch (e) { inviteToken = null; }
+        circles.push({
+          id: r.id, doc: r.doc, version: r.version, status: r.status,
+          memberId: mid, owner: r.owner_id === user.id, inviteToken,
+        });
+      }
     }
     const { data: reqs } = await admin.from("join_requests").select("id,circle_id,status,name").eq("user_id", user.id).eq("status", "pending");
     return json({ ok: true, profile, circles, myRequests: reqs || [] });

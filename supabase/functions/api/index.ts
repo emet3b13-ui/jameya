@@ -1,7 +1,7 @@
 // جمعية تك — دالة السيرفر
 // كل تغيير في الجمعية بيمر من هنا: بنتأكد مين اللي بيسأل ودوره إيه،
 // وبعدين بنشغّل نفس محرك الأفعال اللي في المتصفح على نسخة الجمعية في قاعدة البيانات.
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.4";
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { ENGINE } from "./engine.mjs";
 
 const CORS = {
@@ -12,9 +12,9 @@ const CORS = {
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { ...CORS, "Content-Type": "application/json" } });
 
-const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
-const ANON = Deno.env.get("SUPABASE_ANON_KEY")!;
-const SERVICE = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+const SUPABASE_URL = Deno.env.get("SUPABASE_URL") || Deno.env.get("SB_URL") || "";
+const ANON = Deno.env.get("SUPABASE_ANON_KEY") || Deno.env.get("SB_PUBLISHABLE_KEY") || Deno.env.get("SUPABASE_PUBLISHABLE_KEY") || "";
+const SERVICE = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || Deno.env.get("SB_SECRET_KEY") || Deno.env.get("SUPABASE_SECRET_KEY") || "";
 
 const admin = createClient(SUPABASE_URL, SERVICE, { auth: { persistSession: false } });
 

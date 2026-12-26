@@ -121,3 +121,15 @@ revoke insert, update, delete on public.invites from anon, authenticated;
 revoke insert, update, delete on public.join_requests from anon, authenticated;
 revoke insert, update, delete on public.ops from anon, authenticated;
 revoke all on public.ops from anon, authenticated;
+
+-- ---------- الصلاحيات ----------
+-- الجداول بتتعمل من الـ API، فلازم ندّي الأدوار صلاحياتها صريح.
+grant usage on schema public to anon, authenticated, service_role;
+grant all on all tables in schema public to service_role;
+grant all on all sequences in schema public to service_role;
+grant select, insert, update on public.profiles to authenticated;
+grant select on public.circles to authenticated;
+grant select on public.circle_members to authenticated;
+grant select on public.invites to authenticated;
+grant select on public.join_requests to authenticated;
+alter default privileges in schema public grant all on tables to service_role;

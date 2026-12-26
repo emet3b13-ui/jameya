@@ -6,7 +6,7 @@ var APP = {
   demoStore: "jameya.demo.v1",
   oldBackup: "jameya.v21.backup",
   modeKey: "jameya.mode",
-  version: 22
+  version: 23
 };
 
 /* ============================ أدوات ============================ */
@@ -605,10 +605,41 @@ function addMember(c, data){
   c.members.push(m);
   c.membersCount = activeMembers(c).length;
   if (c.status === "draft" && c.draw) voidDraw(c, "اتلغت القرعة لأن عدد الأعضاء اتغير");
+  // عضو جديد في جمعية بدأت: بيدخل بآخر دور، والجمعية بتطول شهر، وعليه الشهور اللي لسه ما اتقبضتش
+  if (c.status !== "draft" && c.rounds && c.rounds.length) extendCircleForMember(c, m);
   audit(c, "إضافة عضو", name);
   logEvent(c, "إضافة عضو", name + " · دور " + pos);
   save();
   return m;
+}
+
+/* عضو انضم بعد بداية الجمعية: بياخد دور في آخر الترتيب، والجمعية بتطول شهر،
+   وعليه أقساط الشهور اللي لسه ما اتقبضتش. */
+function extendCircleForMember(c, m){
+  var last = c.rounds.slice().sort(function(a, b){ return a.no - b.no; })[c.rounds.length - 1];
+  if (!last) return;
+  var no = last.no + 1;
+  var lastDue = D(last.dueDate);
+  var due = iso(new Date(lastDue.getFullYear(), lastDue.getMonth() + 1, Math.min(Math.max(Number(c.dueDay) || 25, 1), 28)));
+  if (c.rounds.some(function(r){ return r.no === no; })) return;
+  c.rounds.push({ no: no, dueDate: due, beneficiaryId: m.id, status: "upcoming", receivedAt: null,
+    payTo: snapPayTo(m, due), addedByJoin: true });
+  activeMembers(c).forEach(function(mm){
+    var own = mm.id === m.id;
+    c.installments.push({
+      id: uid("ins"), roundNo: no, memberId: mm.id, amount: c.installment, dueDate: due,
+      status: own ? "waived" : "due", confirmedTotal: 0, claimedAt: null, receiverId: m.id,
+      waivedReason: own ? "دوره — مابيدفعش لنفسه" : null, selfSettled: own
+    });
+  });
+  c.rounds.forEach(function(r){
+    if (r.no === no || r.status === "received") return;
+    if (c.installments.some(function(i){ return i.roundNo === r.no && i.memberId === m.id; })) return;
+    c.installments.push({ id: uid("ins"), roundNo: r.no, memberId: m.id, amount: c.installment, dueDate: r.dueDate,
+      status: "due", confirmedTotal: 0, claimedAt: null, receiverId: r.beneficiaryId, joinedLate: true });
+  });
+  c.membersCount = activeMembers(c).length;
+  logEvent(c, "عضو انضم بعد البداية", m.name + " · دور " + no + " · الجمعية بقت " + c.rounds.length + " شهر");
 }
 
 /* استبدال عضو: العضو الجديد بياخد نفس الترتيب ونفس الدور، وأرقام اللي خرج بتفضل زي ما هي */
@@ -1216,6 +1247,34 @@ function engineApply(state, actorMemberId, circleId, action, payload){
     case "circle_update": {
       if (p.name != null) c.name = String(p.name).slice(0, 60).trim() || c.name;
       if (p.dueDay != null) c.dueDay = Math.min(Math.max(Number(p.dueDay) || 25, 1), 28);
+      save();
+      return { ok: true, circle: c };
+    }
+    case "member_self_update": {
+      var ms = memberById(c, S.meId);
+      if (!ms) return engineErr("مش عضو");
+      var nmx = String(p.name || "").slice(0, 40).trim();
+      if (nmx) ms.name = nmx;
+      if (p.phone != null) ms.phone = String(p.phone).slice(0, 24);
+      if (p.instapay != null && p.instapay !== ms.instapay) {
+        ms.instapayOld = ms.instapay;
+        ms.instapay = String(p.instapay).slice(0, 60);
+        ms.kind = ms.instapay.indexOf("@") > 0 ? "ipa" : "phone";
+        ms.addressUpdatedAt = nowISO();
+        var cur2 = currentRound(c);
+        if (cur2 && cur2.beneficiaryId === ms.id) {
+          var claimed2 = (c.payments || []).some(function(pp){
+            var ii = c.installments.find(function(x){ return x.id === pp.installmentId; });
+            return ii && ii.roundNo === cur2.no && pp.status !== "reversed";
+          });
+          if (!claimed2) {
+            cur2.payToOld = cur2.payToOld || [];
+            cur2.payToOld.push(cur2.payTo);
+            cur2.payTo = snapPayTo(ms, todayISO());
+          }
+        }
+        audit(c, "تغيير عنوان انستاباي", ms.instapay);
+      }
       save();
       return { ok: true, circle: c };
     }

@@ -255,7 +255,7 @@ var APP = {
   demoStore: "jameya.demo.v1",
   oldBackup: "jameya.v21.backup",
   modeKey: "jameya.mode",
-  version: 25
+  version: 26
 };
 
 /* ============================ أدوات ============================ */
@@ -819,7 +819,7 @@ function claimPayment(c, inst, opts){
   var pay = {
     id: uid("pay"), installmentId: inst.id, payerId: payerId, forWhomId: forWhom,
     receiverId: inst.receiverId, claimedAmount: amount, confirmedAmount: null,
-    reference: reference, proof: opts.proof || null, note: String(opts.note || "").trim(),
+    reference: reference, proof: opts.proof || null, proofPath: opts.proofPath || null, note: String(opts.note || "").trim(),
     method: method, claimedAt: nowISO(), confirmedAt: null, confirmedBy: null,
     status: "claimed", disputeReason: "", claimedBy: S.meId,
     recordedBy: opts.byAdmin ? S.meId : payerId,
@@ -1514,7 +1514,7 @@ function engineApply(state, actorMemberId, circleId, action, payload){
       if (claimAmt > remainingOfInst(c, inst)) return engineErr("المبلغ أكبر من الباقي على القسط");
       var ok = claimPayment(c, inst, {
         amount: p.amount, method: p.method, reference: p.reference, note: p.note,
-        proof: p.proof || null, payerId: inst.memberId, byAdmin: inst.memberId !== S.meId
+        proof: p.proof || null, proofPath: p.proofPath || null, payerId: inst.memberId, byAdmin: inst.memberId !== S.meId
       });
       return ok ? { ok: true, circle: c } : engineErr("الدفعة ماتسجلتش");
     }
@@ -1763,7 +1763,7 @@ function redactForRole(doc, viewerId){
   if (!v.showAmounts) {
     (d.payments || []).forEach(function(p){
       if (p.payerId === viewerId || p.receiverId === viewerId) return;
-      p.hidden = true; p.claimedAmount = null; p.confirmedAmount = null; p.reference = ""; p.proof = null;
+      p.hidden = true; p.claimedAmount = null; p.confirmedAmount = null; p.reference = ""; p.proof = null; p.proofPath = null;
     });
     (d.credits || []).forEach(function(cr){ if (cr.payerId !== viewerId) { cr.hidden = true; cr.amount = null; } });
   }
@@ -2376,6 +2376,11 @@ function viewPay(circleId, instId){
       (p && p.note ? '<div class="note" style="margin-top:12px">ملاحظتك: ' + esc(p.note) + "</div>" : "") +
       (p && p.paidTo ? '<div class="tiny muted" style="margin-top:10px">التحويل كان على العنوان المسجل وقتها: ' + addrHTML(p.paidTo.instapay) + "</div>" : "") +
       (p && p.byAdmin ? '<div class="note info" style="margin-top:10px">الدفعة دي سجّلها الأمين.</div>' : "") +
+      (p && (p.proof || p.proofPath)
+        ? '<div class="row-btns" style="margin-top:10px"><button class="btn light sm" data-act="view-proof" data-id="' + c.id + '" data-pid="' + p.id + '">شوف الإيصال</button>' +
+          (!p.proofPath && p.proof ? '<button class="btn sm" data-act="reupload-proof" data-id="' + c.id + '" data-pid="' + p.id + '">ارفع الإيصال للسيرفر</button>' : "") + "</div>"
+        : "") +
+      (p && p.proof && !p.proofPath ? '<div class="note warn" style="margin-top:10px">الإيصال محفوظ على الجهاز ده بس — لسه ماترفعش للسيرفر.</div>' : "") +
       "</div>";
     html += '<a class="btn ghost" href="#/statement/' + c.id + "/" + inst.memberId + '">شوف الكشف</a>';
     return html;
@@ -2471,6 +2476,7 @@ function viewConfirm(){
         '<div class="sub2">' + methodLabel(p) + (p.reference ? "، رقم " + esc(p.reference) : "") + " · " + (inst.dueDate ? mstr(inst.dueDate) : "") + (p.byAdmin ? " · سجّلها الأمين" : "") + "</div></div>" +
         '<div class="amt sm num">' + money(p.claimedAmount) + "</div></div>" +
         (p.proof ? '<img class="thumb" src="' + p.proof + '" alt="صورة الإيصال">' : "") +
+        (p.proof || p.proofPath ? '<button class="btn light sm" style="margin-top:10px" data-act="view-proof" data-id="' + c.id + '" data-pid="' + p.id + '">شوف الإيصال</button>' : "") +
         '<div class="row-btns" style="margin-top:12px">' +
         '<button class="btn no" style="flex:0 0 96px" data-act="reject-ask" data-id="' + c.id + '" data-pid="' + p.id + '">لأ</button>' +
         '<button class="btn" data-act="confirm" data-id="' + c.id + '" data-pid="' + p.id + '">أيوه، استلمت</button></div></div>';
@@ -2939,7 +2945,8 @@ function viewAdmin(circleId){
     var rcv = memberById(c, p.receiverId) || { name: "—" };
     return '<div class="row"><div class="grow"><div class="name">' + esc(payer.name) + " → " + esc(rcv.name) + "</div>" +
       '<div class="sub2">' + methodLabel(p) + (p.reference ? " · رقم " + esc(p.reference) : "") + " · " + dstr(p.claimedAt) +
-      (p.status === "reversed" ? " · مرجوعة" : "") + (p.byAdmin ? " · سجّلها الأمين" : "") + "</div></div>" +
+      (p.status === "reversed" ? " · مرجوعة" : "") + (p.byAdmin ? " · سجّلها الأمين" : "") + "</div>" +
+      ((p.proof || p.proofPath) ? '<button class="btn light sm" style="margin-top:6px" data-act="view-proof" data-id="' + c.id + '" data-pid="' + p.id + '">شوف الإيصال</button>' : "") + "</div>" +
       '<div style="text-align:left"><div class="name num">' + money(p.confirmedAmount != null ? p.confirmedAmount : p.claimedAmount) + "</div>" +
       (p.status === "confirmed" ? '<span class="tag t-ok">اتأكد</span>' : p.status === "reversed" ? '<span class="tag t-due">مرجوعة</span>' : p.status === "disputed" ? '<span class="tag t-late">فيها مشكلة</span>' : '<span class="tag t-wait">مستني</span>') + "</div></div>";
   }).join("") + "</div>";
@@ -3449,6 +3456,33 @@ document.addEventListener("click", function(ev){
       toast(r5 ? (r5.done ? "اتقفل القسط" : "اتسجل " + money(v) + " جنيه — فاضل " + money(r5.remaining)) : "ماحصلش");
       break;
     }
+    case "view-proof": {
+      var vp = c.payments.find(function(x){ return x.id === d.pid; });
+      if (!vp) break;
+      if (vp.proof) {
+        openSheet('<h2>صورة الإيصال</h2><img class="thumb" style="width:100%;max-height:60vh;object-fit:contain;border-radius:14px" src="' + vp.proof + '" alt="صورة الإيصال">' +
+          '<button class="btn light" style="margin-top:12px" data-act="close-sheet">تمام</button>');
+        break;
+      }
+      if (!vp.proofPath) { toast("مفيش صورة على الدفعة دي"); break; }
+      toast("بنجيب الصورة…");
+      serverCall("proof_url", { circleId: c.id, paymentId: vp.id }).then(function(r){
+        if (!r || !r.url) { toast("مقدرناش نجيب الصورة"); return; }
+        openSheet('<h2>صورة الإيصال</h2><img class="thumb" style="width:100%;max-height:60vh;object-fit:contain;border-radius:14px" src="' + r.url + '" alt="صورة الإيصال">' +
+          '<div class="tiny muted" style="margin-top:8px">اللينك بيقفل بعد ١٠ دقايق — لو مافتحتش، دوس تاني.</div>' +
+          '<button class="btn light" style="margin-top:12px" data-act="close-sheet">تمام</button>');
+      }).catch(function(err){ toast((err && err.message) || "مقدرناش نجيب الصورة"); });
+      break;
+    }
+    case "reupload-proof": {
+      var rp = c.payments.find(function(x){ return x.id === d.pid; });
+      if (!rp || !rp.proof) { toast("الصورة مش موجودة على الجهاز ده"); break; }
+      toast("بنرفع الإيصال…");
+      serverCall("payment_proof", { circleId: c.id, paymentId: rp.id, proofData: rp.proof, proofKey: uid("pf") })
+        .then(function(r){ if (r && r.path) { rp.proofPath = r.path; save(); route(); toast("الإيصال اترفع — الأمين والمستلم بيشوفوه"); } else toast("الإيصال ماترفعش"); })
+        .catch(function(err){ toast((err && err.message) || "الإيصال ماترفعش"); });
+      break;
+    }
     case "reverse-pay": {
       openSheet('<h2>ترجّع الدفعة دي؟</h2><p class="sub2">الدفعة مابتتمسحش — بتتعلّم «مرجوعة» وبتفضل في السجل باسم اللي سجّلها.</p>' +
         '<div class="row-btns" style="margin-top:14px"><button class="btn light" data-act="close-sheet">إلغاء</button>' +
@@ -3874,7 +3908,8 @@ document.addEventListener("submit", function(ev){
     var go = function(proof){
       var ok = claimPayment(found.c, found.inst, { method: method, reference: ref, note: note, proof: proof });
       if (!ok) return;
-      push(found.c.id, "payment_claim", { installmentId: found.inst.id, method: method, reference: ref, note: note });
+      push(found.c.id, "payment_claim", { installmentId: found.inst.id, method: method, reference: ref, note: note,
+        proofData: proof || null, proofKey: proof ? uid("pf") : null });
       var rec = memberById(found.c, found.inst.receiverId);
       location.hash = "#/circle/" + found.c.id; route();
       openSheet("<h2>اتسجلت ✓</h2><p class=\"sub2\">الدفعة بقت «مستنية تأكيد». " + esc(rec ? rec.name : "المستلم") + " هو اللي بيأكد إنه استلم.</p>" +
@@ -4061,12 +4096,18 @@ function compress(dataUrl, cb){
   var img = new Image();
   img.onload = function(){
     try {
-      var max = 900, sc = Math.min(1, max / Math.max(img.width, img.height));
-      var cv = document.createElement("canvas");
-      cv.width = Math.round(img.width * sc);
-      cv.height = Math.round(img.height * sc);
-      cv.getContext("2d").drawImage(img, 0, 0, cv.width, cv.height);
-      cb(cv.toDataURL("image/jpeg", 0.6));
+      var tries = [[900, 0.6], [760, 0.5], [620, 0.45]];
+      var out = null;
+      for (var k = 0; k < tries.length; k++) {
+        var max = tries[k][0], sc = Math.min(1, max / Math.max(img.width, img.height));
+        var cv = document.createElement("canvas");
+        cv.width = Math.round(img.width * sc);
+        cv.height = Math.round(img.height * sc);
+        cv.getContext("2d").drawImage(img, 0, 0, cv.width, cv.height);
+        out = cv.toDataURL("image/jpeg", tries[k][1]);
+        if (out.length <= 220000) break;   /* ≈160KB — مقاس يرفع بسرعة */
+      }
+      cb(out);
     } catch (e) { cb(null); }
   };
   img.onerror = function(){ cb(null); };
@@ -4197,6 +4238,12 @@ function applyServerDoc(doc){
   if (!doc) return;
   var i = -1;
   for (var k = 0; k < S.circles.length; k++) if (S.circles[k].id === doc.id) { i = k; break; }
+  /* الصورة اللي على الجهاز مابتتمسحش لما نسخة السيرفر تيجي — بنكمّلها بالمسار */
+  if (i >= 0 && S.circles[i] && S.circles[i].payments && doc.payments) {
+    var local = {};
+    S.circles[i].payments.forEach(function(pp){ if (pp && pp.proof) local[pp.id] = pp.proof; });
+    doc.payments.forEach(function(pp){ if (pp && !pp.proof && local[pp.id]) pp.proof = local[pp.id]; });
+  }
   if (i >= 0) S.circles[i] = doc; else S.circles.push(doc);
   save();
 }

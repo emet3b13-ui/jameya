@@ -6,7 +6,7 @@ var APP = {
   demoStore: "jameya.demo.v1",
   oldBackup: "jameya.v21.backup",
   modeKey: "jameya.mode",
-  version: 25
+  version: 26
 };
 
 /* ============================ أدوات ============================ */
@@ -485,7 +485,7 @@ function claimPayment(c, inst, opts){
   var pay = {
     id: uid("pay"), installmentId: inst.id, payerId: payerId, forWhomId: forWhom,
     receiverId: inst.receiverId, claimedAmount: amount, confirmedAmount: null,
-    reference: reference, proof: opts.proof || null, note: String(opts.note || "").trim(),
+    reference: reference, proof: opts.proof || null, proofPath: opts.proofPath || null, note: String(opts.note || "").trim(),
     method: method, claimedAt: nowISO(), confirmedAt: null, confirmedBy: null,
     status: "claimed", disputeReason: "", claimedBy: S.meId,
     recordedBy: opts.byAdmin ? S.meId : payerId,
@@ -1180,7 +1180,7 @@ function engineApply(state, actorMemberId, circleId, action, payload){
       if (claimAmt > remainingOfInst(c, inst)) return engineErr("المبلغ أكبر من الباقي على القسط");
       var ok = claimPayment(c, inst, {
         amount: p.amount, method: p.method, reference: p.reference, note: p.note,
-        proof: p.proof || null, payerId: inst.memberId, byAdmin: inst.memberId !== S.meId
+        proof: p.proof || null, proofPath: p.proofPath || null, payerId: inst.memberId, byAdmin: inst.memberId !== S.meId
       });
       return ok ? { ok: true, circle: c } : engineErr("الدفعة ماتسجلتش");
     }
@@ -1429,7 +1429,7 @@ function redactForRole(doc, viewerId){
   if (!v.showAmounts) {
     (d.payments || []).forEach(function(p){
       if (p.payerId === viewerId || p.receiverId === viewerId) return;
-      p.hidden = true; p.claimedAmount = null; p.confirmedAmount = null; p.reference = ""; p.proof = null;
+      p.hidden = true; p.claimedAmount = null; p.confirmedAmount = null; p.reference = ""; p.proof = null; p.proofPath = null;
     });
     (d.credits || []).forEach(function(cr){ if (cr.payerId !== viewerId) { cr.hidden = true; cr.amount = null; } });
   }

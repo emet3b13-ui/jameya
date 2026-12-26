@@ -80,6 +80,36 @@ async function myMemberId(circleId: string, userId: string) {
   return data?.member_id || null;
 }
 
+/* ===== إيصالات الدفع =====
+   الصورة بتترفع على bucket خاص (receipts) بالـservice role بس، ومفيش أي صلاحية
+   للمتصفح عليه. القراءة بتمر على الدالة اللي بتتأكد مين له حق يشوف الإيصال،
+   وبترجع لينك موقّع قصير الأجل. */
+const BUCKET = "receipts";
+function dataUrlToBytes(s: string) {
+  const m = /^data:image\/(jpeg|jpg|png|webp);base64,([A-Za-z0-9+/=\s]+)$/.exec(String(s || ""));
+  if (!m) return null;
+  let bin = "";
+  try { bin = atob(m[2].replace(/\s/g, "")); } catch { return null; }
+  const bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  const ext = m[1] === "png" ? "png" : m[1] === "webp" ? "webp" : "jpg";
+  return { bytes, mime: "image/" + (ext === "jpg" ? "jpeg" : ext), ext };
+}
+async function uploadProof(circleId: string, key: string, dataUrl: string) {
+  const d = dataUrlToBytes(dataUrl);
+  if (!d) return { error: "الصورة مش مقروءة" } as any;
+  if (!d.bytes.length) return { error: "الصورة فاضية" } as any;
+  if (d.bytes.length > 400 * 1024) return { error: "الصورة كبيرة — جرب صورة أصغر" } as any;
+  const safe = String(key || "").replace(/[^A-Za-z0-9_-]/g, "").slice(0, 48) || crypto.randomUUID();
+  const path = circleId + "/" + safe + "." + d.ext;
+  const { error } = await admin.storage.from(BUCKET).upload(path, d.bytes, { contentType: d.mime, upsert: true });
+  if (error) return { error: "الصورة ماترفعتش" } as any;
+  return { path } as any;
+}
+function isCircleAdmin(doc: any, mid: string) {
+  return doc && (doc.adminId === mid || (doc.admins || []).some((a: any) => a.mid === mid));
+}
+
 async function loadCircle(circleId: string) {
   const { data } = await admin.from("circles").select("id,owner_id,doc,version,status,name").eq("id", circleId).maybeSingle();
   return data;
@@ -295,6 +325,14 @@ Deno.serve(async (req) => {
     const mid = await myMemberId(circleId, user.id);
     if (!mid) return json({ error: "إنت مش عضو في الجمعية دي" }, 403);
 
+    /* إيصال الدفع: بيترفع قبل الحركة، ولو الحركة رجعت خطأ بنشيل الملف */
+    let uploadedPath: string | null = null;
+    if (act === "payment_claim" && payload && payload.proofData) {
+      const up = await uploadProof(circleId, String(payload.proofKey || ("pf-" + crypto.randomUUID())), String(payload.proofData));
+      if (up.path) { uploadedPath = up.path; payload.proofPath = up.path; }
+      delete payload.proofData;
+    }
+
     if (opId) {
       const { error: dupErr } = await admin.from("ops").insert({ circle_id: circleId, op_id: opId, actor: user.id });
       if (dupErr) {
@@ -311,7 +349,10 @@ Deno.serve(async (req) => {
       const cfg = await loadSettings();
       const state = { meId: mid, profile: {}, circles: [c.doc], features: cfg.features, rolePerms: cfg.rolePerms };
       const res: any = ENGINE.apply(state, mid, circleId, act, payload);
-      if (res.error) return json({ error: res.error });
+      if (res.error) {
+        if (uploadedPath) { try { await admin.storage.from(BUCKET).remove([uploadedPath]); } catch (e) { /* تجاهل */ } }
+        return json({ error: res.error });
+      }
       const doc = res.circle || c.doc;
       const { data: updated, error } = await admin
         .from("circles")
@@ -335,6 +376,50 @@ Deno.serve(async (req) => {
       return json({ ok: true, doc: back, version: (c.version || 1) + 1, result: res.result ?? null });
     }
     return json({ error: "النت فضل يتغير — جرب تاني" }, 409);
+  }
+
+  // ---------- لينك موقّع لصورة إيصال ----------
+  if (action === "proof_url") {
+    const circleId = String(body.circleId || "");
+    const paymentId = String(body.paymentId || "");
+    const mid = await myMemberId(circleId, user.id);
+    if (!mid) return json({ error: "إنت مش عضو في الجمعية دي" }, 403);
+    const c = await loadCircle(circleId);
+    if (!c) return json({ error: "الجمعية مش موجودة" }, 404);
+    const doc: any = c.doc;
+    const pay = (doc.payments || []).find((p: any) => p.id === paymentId);
+    if (!pay || !pay.proofPath) return json({ error: "مفيش صورة على الدفعة دي" }, 404);
+    if (pay.payerId !== mid && pay.receiverId !== mid && !isCircleAdmin(doc, mid)) {
+      return json({ error: "مش من حقك تشوف الإيصال ده" }, 403);
+    }
+    const { data, error } = await admin.storage.from(BUCKET).createSignedUrl(pay.proofPath, 600);
+    if (error || !data) return json({ error: "مقدرناش نجيب الصورة" }, 500);
+    return json({ ok: true, url: data.signedUrl, expires: 600 });
+  }
+
+  // ---------- رفع إيصال لدفعة مسجلة ----------
+  if (action === "payment_proof") {
+    const circleId = String(body.circleId || "");
+    const paymentId = String(body.paymentId || "");
+    const mid = await myMemberId(circleId, user.id);
+    if (!mid) return json({ error: "إنت مش عضو في الجمعية دي" }, 403);
+    const c = await loadCircle(circleId);
+    if (!c) return json({ error: "الجمعية مش موجودة" }, 404);
+    const doc: any = c.doc;
+    const pay = (doc.payments || []).find((p: any) => p.id === paymentId);
+    if (!pay) return json({ error: "الدفعة مش موجودة" }, 404);
+    if (pay.status === "reversed") return json({ error: "الدفعة مرجوعة" }, 400);
+    if (pay.payerId !== mid && !isCircleAdmin(doc, mid)) return json({ error: "مش من حقك" }, 403);
+    const up = await uploadProof(circleId, String(body.proofKey || ("pf-" + crypto.randomUUID())), String(body.proofData || ""));
+    if (!up.path) return json({ error: up.error || "الصورة ماترفعتش" }, 400);
+    pay.proofPath = up.path;
+    const { error } = await admin
+      .from("circles")
+      .update({ doc, version: (c.version || 1) + 1, updated_at: new Date().toISOString() })
+      .eq("id", circleId)
+      .eq("version", c.version || 1);
+    if (error) return json({ error: "الصورة ماتحفظتش — جرب تاني" }, 500);
+    return json({ ok: true, path: up.path });
   }
 
   // ---------- إدارة التطبيق ----------

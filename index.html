@@ -3851,6 +3851,7 @@ async function refreshCircle(circleId){
 /* إنشاء جمعية على السيرفر */
 async function serverCreateCircle(cfg){
   var res = await serverCall("circle_create", cfg);
+  if (res.memberId) S.meId = res.memberId;
   applyServerDoc(res.doc);
   if (res.inviteToken) { S.tokens = S.tokens || {}; S.tokens[res.circleId] = res.inviteToken; }
   save();

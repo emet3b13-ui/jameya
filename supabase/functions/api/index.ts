@@ -139,7 +139,7 @@ Deno.serve(async (req) => {
   if (action === "circle_create") {
     const profile = await getProfile(user.id);
     const meMember = {
-      id: "mem-" + crypto.randomUUID().slice(0, 8),
+      id: "mem-" + String(user.id).replace(/-/g, "").slice(0, 10),
       name: profile.name || String(body.name || "").slice(0, 60) || "أنا",
       phone: profile.phone || "", instapay: profile.instapay || "",
       kind: (profile.instapay || "").includes("@") ? "ipa" : "phone",

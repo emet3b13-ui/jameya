@@ -4043,6 +4043,25 @@ document.addEventListener("click", function(ev){
   }
 });
 
+/* مزامنة هادية: كل شوية بنجيب نسخة السيرفر عشان تغييرات الأعضاء تبان */
+var LAST_SYNC = Date.now();
+function autoSync(){
+  if (MODE !== "real" || !SESSION || !supabaseReady()) return;
+  if (document.visibilityState && document.visibilityState !== "visible") return;
+  if (REMOTE.busy > 0) return;
+  var sheet = document.getElementById("sheet");
+  if (sheet && sheet.innerHTML) return;
+  var ae = document.activeElement;
+  if (ae && /^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName)) return;
+  if (Date.now() - LAST_SYNC < 45000) return;
+  LAST_SYNC = Date.now();
+  remoteLoad().then(function(){ route(); }).catch(function(){});
+}
+setInterval(autoSync, 20000);
+document.addEventListener("visibilitychange", function(){
+  if (document.visibilityState === "visible") { LAST_SYNC = 0; autoSync(); }
+});
+
 /* ============================ البداية ============================ */
 window.addEventListener("beforeinstallprompt", function(e){
   e.preventDefault();

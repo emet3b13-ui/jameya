@@ -118,7 +118,8 @@ svg{display:block}
 .step b{font-size:16px;font-weight:600}
 .addr{display:flex;align-items:center;gap:10px;background:var(--green-soft);border-radius:14px;padding:8px 8px 8px 14px}
 .addr .val{flex:1;min-width:0;font-size:15px;direction:ltr;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-family:ui-monospace,monospace}
-.addr .val.urlwrap{white-space:normal;word-break:break-all;overflow:visible;text-overflow:clip;line-height:1.5;padding:4px 0}
+.addr .val.urlwrap{font-size:12.5px;white-space:normal;word-break:normal;overflow-wrap:anywhere;overflow:visible;text-overflow:clip;line-height:1.6;padding:4px 0}
+.addr .val.urlwrap .nw{white-space:nowrap}
 /* لينك التطبيق والباركود */
 .qrbox{display:grid;place-items:center;background:#fff;border:1px solid var(--line);border-radius:18px;padding:12px;margin:12px 0 10px}
 .qrbox svg{width:200px;height:200px;max-width:64vw;max-height:64vw;display:block}
@@ -2018,12 +2019,18 @@ function qrSVG(size){
     '<rect x="-' + m + '" y="-' + m + '" width="' + box + '" height="' + box + '" fill="#ffffff"/>' +
     '<path d="' + APP_QR_PATH + '" fill="#0B5C4B"/></svg>';
 }
+/* اللينك بيتعرض بيتقسم عند الشرطات (/) بدل ما يتقطع في نص الكلمة */
+function appUrlDisplay(){
+  return esc(APP_URL).split("/").map(function(part){
+    return part ? '<span class="nw">' + part + "</span>" : "";
+  }).join("/<wbr>");
+}
 function appLinkCardHTML(){
   return '<div class="card no-print"><h2 style="margin-bottom:6px">لينك التطبيق</h2>' +
     '<div class="sub2">ده لينك جمعية تك. ابعت اللينك لأي حد، أو خليه يصوّر الباركود بكاميرا الموبايل ويفتح التطبيق على طول.</div>' +
     '<div class="qrbox" role="img" aria-label="باركود لينك التطبيق">' + qrSVG(200) + '</div>' +
     '<div class="qr-cap">صوّر الباركود بكاميرا الموبايل</div>' +
-    '<div class="addr"><div class="val urlwrap">' + esc(APP_URL) + '</div>' +
+    '<div class="addr"><div class="val urlwrap">' + appUrlDisplay() + '</div>' +
       '<button class="btn sm" data-act="copy" data-copy="' + esc(APP_URL) + '" data-copy-msg="اتنسخ لينك التطبيق">انسخ</button></div>' +
     '<div class="row-btns" style="margin-top:10px">' +
       '<button class="btn gold" data-act="share-app">ابعت اللينك</button>' +

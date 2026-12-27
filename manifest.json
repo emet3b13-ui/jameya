@@ -2,7 +2,7 @@
   "name": "جمعية تك",
   "short_name": "جمعية تك",
   "description": "دفتر الجمعية: مين في الدور، مين حوّل، مين استلم.",
-  "id": "/jameya/",
+  "id": "./",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

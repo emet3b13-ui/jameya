@@ -8,6 +8,7 @@
 <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
 <link rel="apple-touch-icon" href="./apple-touch-icon.png">
 <title>جمعية تك</title>
+<script>try{if(localStorage.getItem("jameya-theme")==="dark")document.documentElement.setAttribute("data-theme","dark")}catch(e){}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Alexandria:wght@500;600;700;800&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -15,7 +16,7 @@
 :root{
   --green:#0B5C4B; --green-d:#073E33; --green-soft:#E4EFEA; --green-tint:#F2F8F5;
   --gold:#F2B93B; --gold-d:#C99417; --gold-soft:#FCEFCF;
-  --bg:#EEF4F1; --card:#FFFFFF;
+  --bg:#F6F1E7; --card:#FFFFFF;
   --ink:#10241E; --muted:#48605A; --line:#DDE8E3;
   --red:#B04A22; --red-soft:#FBE5DA;
   --r:22px; --r-sm:16px;
@@ -241,6 +242,46 @@ textarea.input{min-height:96px;resize:vertical;line-height:1.6}
   .wrap{padding:0;max-width:none}
   .card{box-shadow:none;border:1px solid #ddd}
 }
+
+/* ============ v28 design: warm ledger, home variants, dark ============ */
+html[data-theme="dark"]{
+  --green:#2FA37F; --green-d:#0B5C4B; --green-soft:#173B31; --green-tint:#122A23;
+  --gold:#F2B93B; --gold-d:#E3A81E; --gold-soft:#3A2F10;
+  --bg:#0D1A15; --card:#16241E; --ink:#F2EFE6; --muted:#A9BDB3; --line:#2A3F36;
+  --red:#F0956E; --red-soft:#3D2115; --shadow:0 6px 20px rgba(0,0,0,.35);
+}
+html[data-theme="dark"] .iconbtn,html[data-theme="dark"] .back .arrow,
+html[data-theme="dark"] .nav,html[data-theme="dark"] .input,
+html[data-theme="dark"] .menu,html[data-theme="dark"] .sheet,
+html[data-theme="dark"] .landing .sheetlike{background:var(--card);color:var(--ink)}
+html[data-theme="dark"] .seg{background:#122A23}
+html[data-theme="dark"] .seg button.on{background:var(--card);color:var(--gold)}
+html[data-theme="dark"] .btn.white{background:#F2EFE6;color:#073E33}
+html[data-theme="dark"] .btn.light,html[data-theme="dark"] .chip,html[data-theme="dark"] .stepbtn{color:#7FD3B4}
+html[data-theme="dark"] .t-wait{color:#F2C95C}
+html[data-theme="dark"] .t-due{background:#22332B}
+html[data-theme="dark"] .bar.dark{background:#2A3F36}
+html[data-theme="dark"] .ringwrap .bub.me{background:var(--card);color:#7FD3B4}
+html[data-theme="dark"] .card.green{background:#0B5C4B}
+html[data-theme="dark"] .card.gold .sub2{color:#D8C58F}
+.home-seg{margin:2px 0 14px}
+.trust{display:flex;gap:8px;align-items:flex-start;background:var(--gold-soft);border:1.5px solid var(--gold);
+  border-radius:16px;padding:12px 14px;margin-bottom:14px;font-size:14.5px;line-height:1.6;color:var(--ink)}
+.trust b{color:var(--gold-d)}
+html[data-theme="dark"] .trust b{color:var(--gold)}
+.ringwrap::before{content:"";position:absolute;inset:11%;border-radius:50%;
+  border:3px dashed var(--gold);opacity:.75;pointer-events:none}
+.ringwrap .bub.now{box-shadow:0 0 0 4px var(--gold-soft),0 4px 14px rgba(201,148,23,.45);font-weight:800}
+.tl{position:relative;padding-inline-start:22px}
+.tl::before{content:"";position:absolute;inset-inline-start:8px;top:8px;bottom:8px;width:3px;
+  border-radius:3px;background:linear-gradient(var(--gold),var(--green-soft))}
+.tl-item{position:relative;padding:8px 0;border-bottom:1px solid var(--line)}
+.tl-item:last-child{border-bottom:0}
+.tl-item::before{content:"";position:absolute;inset-inline-start:-20px;top:16px;width:13px;height:13px;
+  border-radius:50%;background:var(--card);border:3px solid var(--green-soft)}
+.tl-item.done::before{background:var(--green);border-color:var(--green)}
+.tl-item.now::before{background:var(--gold);border-color:var(--gold-d);box-shadow:0 0 0 4px var(--gold-soft)}
+.theme-row{display:flex;align-items:center;justify-content:space-between;gap:10px}
 </style>
 </head>
 <body>
@@ -261,7 +302,7 @@ var APP = {
   demoStore: "jameya.demo.v1",
   oldBackup: "jameya.v21.backup",
   modeKey: "jameya.mode",
-  version: 27
+  version: 28
 };
 
 /* ============================ أدوات ============================ */
@@ -2173,10 +2214,55 @@ function nextTurnHTML(c){
     '<div class="grow"><div class="amt sm num">' + money(payoutOf(c)) + ' <span class="cur">جنيه</span></div>' +
     '<div class="sub2">' + (done ? "استلمتها في دورك" : "هتستلمها في دورك") + "</div></div></div></div>";
 }
+
+/* ============ v28 design helpers (عرض بس — من غير أي تغيير في المنطق) ============ */
+function homeVariant(){
+  try { var v = localStorage.getItem("jameya-home-variant"); if (v==="circle"||v==="timeline"||v==="cards") return v; } catch(e){}
+  return "cards";
+}
+function homeSegHTML(){
+  var v = homeVariant();
+  var b = function(key,label){ return '<button type="button" class="'+(v===key?"on":"")+'" data-act="home-variant" data-v="'+key+'" aria-pressed="'+(v===key)+'">'+label+'</button>'; };
+  return '<div class="seg home-seg" role="group" aria-label="شكل الرئيسية">'+b("cards","قسطك ودورك")+b("circle","الدايرة")+b("timeline","الخط الزمني")+'</div>';
+}
+function trustHTML(){
+  return '<div class="trust">'+ic("shield",20)+'<div><b>جمعية تك بيسجّل بس ومش بيحتفظ بفلوس.</b> التحويل بيحصل بين الأعضاء على انستاباي أو كاش، والمستلم هو اللي بيأكد الاستلام.</div></div>';
+}
+function firstActiveCircle(){
+  return S.circles.find(function(c){ return c.status!=="draft" && c.status!=="completed"; }) || S.circles[0] || null;
+}
+function homeCircleHTML(){
+  var c = firstActiveCircle(); if (!c) return "";
+  return '<div class="card"><div class="row-between"><div><div class="name" style="font-size:17px">'+esc(c.name)+'</div>'+
+    '<div class="sub2">الدايرة الدهبي حوالين اللي عليه القبض</div></div>'+
+    '<a class="link tiny" style="color:var(--green);font-weight:600" href="#/circle/'+c.id+'">التفاصيل</a></div>'+
+    ringHTML(c)+'</div>';
+}
+function homeTimelineHTML(){
+  var c = firstActiveCircle(); if (!c) return "";
+  var rounds = (c.rounds||[]).slice().sort(function(a,b){ return a.no-b.no; });
+  if (!rounds.length) return homeCircleHTML();
+  var items = rounds.map(function(r){
+    var ben = memberById(c, r.beneficiaryId);
+    var cls = r.status==="received" ? "done" : (r.status==="collecting" ? "now" : "");
+    var tag = r.status==="received" ? "استلم" : (r.status==="collecting" ? "بيقبض دلوقتي" : dstr(r.dueDate));
+    return '<div class="tl-item '+cls+'"><div class="row-between"><div class="name">'+esc(ben?(ben.id===S.meId?"أنت":ben.name):"")+'</div>'+
+      '<span class="tag '+(cls==="now"?"t-wait":cls==="done"?"t-ok":"t-due")+'">'+esc(tag)+'</span></div>'+
+      '<div class="sub2">الدور '+r.no+' · '+dstr(r.dueDate)+' · <span class="num">'+money(payoutOf(c))+'</span> جنيه</div></div>';
+  }).join("");
+  return '<div class="card"><div class="row-between"><div><div class="name" style="font-size:17px">'+esc(c.name)+'</div>'+
+    '<div class="sub2">الأدوار بالترتيب لحد آخر واحد</div></div>'+
+    '<a class="link tiny" style="color:var(--green);font-weight:600" href="#/circle/'+c.id+'">التفاصيل</a></div>'+
+    '<div class="tl" style="margin-top:8px">'+items+'</div></div>';
+}
 function viewHome(){
   if (!S.circles.length && !S.profile.name) return viewStart();
   var name = (S.profile.name || "").split(" ")[0] || "يا صاحبي";
   var html = topBar("أهلًا يا " + name);
+  if (S.circles.length) html += homeSegHTML();
+  var variant = homeVariant();
+  if (variant === "circle") html += homeCircleHTML();
+  else if (variant === "timeline") html += homeTimelineHTML();
   var dueDone = false;
   S.circles.forEach(function(c){
     if (dueDone) return;
@@ -2216,7 +2302,7 @@ function viewHome(){
   var showNext = false;
   S.circles.forEach(function(c){
     if (showNext) return;
-    if (roundByBenef(c, S.meId)) { html += nextTurnHTML(c); showNext = true; }
+    if (variant === "cards" && roundByBenef(c, S.meId)) { html += nextTurnHTML(c); showNext = true; }
   });
 
   S.circles.forEach(function(c){
@@ -2377,6 +2463,11 @@ function viewAccount(){
     '<button class="btn light sm" data-act="go-join">انضم بدعوة</button>' +
     '<a class="btn light sm" href="#/notifications">التنبيهات</a>' +
     "</div></div>";
+  var dark = document.documentElement.getAttribute("data-theme") === "dark";
+  html += '<div class="card"><div class="theme-row"><div><div class="name">الوضع الداكن</div>'+
+    '<div class="sub2">اختيار يدوي، بيتحفظ على الجهاز ده</div></div>'+
+    '<button class="btn sm '+(dark?"":"light")+'" data-act="toggle-theme" aria-pressed="'+dark+'">'+(dark?"شغال":"شغّله")+'</button></div></div>';
+  html += trustHTML();
   html += versionLine();
   return html + nav("account");
 }
@@ -3432,6 +3523,23 @@ document.addEventListener("click", function(ev){
 
   switch (act) {
     case "close-sheet": closeSheet(); break;
+    case "home-variant": {
+      var hv = d.v;
+      if (hv === "cards" || hv === "circle" || hv === "timeline") {
+        try { localStorage.setItem("jameya-home-variant", hv); } catch (e) {}
+        route();
+      }
+      break;
+    }
+    case "toggle-theme": {
+      var isDark = document.documentElement.getAttribute("data-theme") === "dark";
+      if (isDark) document.documentElement.removeAttribute("data-theme");
+      else document.documentElement.setAttribute("data-theme", "dark");
+      try { localStorage.setItem("jameya-theme", isDark ? "light" : "dark"); } catch (e) {}
+      route();
+      toast(isDark ? "الوضع الفاتح" : "الوضع الداكن");
+      break;
+    }
     case "go-create": location.hash = "#/create"; break;
     case "go-join": location.hash = "#/join"; break;
     case "join-lookup": {
@@ -4386,6 +4494,7 @@ function viewAuth(){
 function viewInviteJoin(token){
   var html = '<div class="wrap">' + demoBar();
   html += backBar("دعوة لجمعية", SESSION ? "#/home" : "#/auth");
+  html += trustHTML();
   html += '<div id="invBox" class="card"><div class="sub2">بنحمّل الدعوة…</div></div>';
   return html + "</div>";
 }
